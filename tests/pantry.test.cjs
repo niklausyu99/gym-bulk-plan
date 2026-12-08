@@ -51,3 +51,19 @@ test('自订商品可编辑及移除，备份保留名称与数量但没有库�
  restored.pantry.shopping[id]={name:'',quantity:''};
  assert(!C.validateState(restored));
 });
+
+test('已买待录、单位换算、撤销和自订商品往返备份',()=>{
+ const s=C.emptyState(),milk=require('../content/pantry.json').items.find(i=>i.id==='milk');
+ P.queue(s,milk,true);const id=P.markBought(s,milk.id,milk);
+ assert.equal(P.get(s,milk).amount,null);assert.equal(P.status(s,milk).need,false);
+ assert.equal(P.markBought(s,milk.id,milk),id);
+ P.receive(s,id,milk,1.5,'L');
+ assert.equal(P.get(s,milk).amount,1500);assert(C.validateState(JSON.parse(JSON.stringify(s))));
+ assert.throws(()=>P.receive(s,id,milk,1.5,'L'));
+ P.undo(s,s.pantry.receipts[id].transaction);assert.equal(P.get(s,milk).amount,null);
+ assert.equal(s.pantry.receipts[id].receivedAt,undefined);
+ P.cancelReceipt(s,id);assert(P.status(s,milk).need);
+ const custom=P.saveShoppingItem(s,null,'鸡腿','两包'),entry=P.markBought(s,custom);
+ P.receive(s,entry,null,2,'包');assert(!s.pantry.shopping[custom]);
+ assert.equal(s.pantry.receipts[entry].unit,'包');assert(C.validateState(s));
+});

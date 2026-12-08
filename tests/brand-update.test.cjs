@@ -32,6 +32,6 @@ test('mobile header and the floating dock stay inside the phone breakpoint',()=>
  assert.match(phone, /--floating-nav-bottom: max\(9px, env\(safe-area-inset-bottom\)\)/);
  assert.match(phone, /#sidebar \{\s*display: grid/);
  assert.match(phone, /#mobile-nav \{[\s\S]*?position: fixed/);
- assert.match(phone, /grid-template-columns: repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(phone, /grid-template-columns: repeat\(4,minmax\(0,1fr\)\)/);
  assert(!source.slice(0,mobile).includes('.header-menu'));
 });

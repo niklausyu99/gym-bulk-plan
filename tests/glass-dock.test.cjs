@@ -53,8 +53,9 @@ function fixture(t) {
     style: {setProperty: (key, value) => styles.set(key, value), removeProperty: key => styles.delete(key)},
     dataset: {}
   };
-  bind(dock);
-  return {send, links, dock, styles, opened, tick: () => {
+  const scroller={scrollTop:0,addEventListener:(type,fn)=>{handlers[type]=fn;}};
+  bind(dock,scroller);
+  return {send, links, dock, scroller, styles, opened, tick: () => {
     for (const [id, fn] of frames) { frames.delete(id); fn(); }
   }};
 }
@@ -73,8 +74,9 @@ test('press lights the dock, horizontal drag follows the pointer and release act
   send('pointerup', dock, {clientX: 200, timeStamp: 64});
   assert.deepEqual(opened, [2]);
   assert.equal(links[2].current, 'page');
-  assert.equal(styles.size, 0);
-  assert.deepEqual(dock.dataset, {});
+  assert.equal(styles.has('--glass-pointer-tab'),false);
+  assert.equal(Object.hasOwn(dock.dataset,'glassHeld'),false);
+  assert(Object.hasOwn(dock.dataset,'glassLanding'));
   assert(send('click', links[0]).prevented);
 });
 
@@ -92,4 +94,15 @@ test('a cancelled drag leaves the active page alone and ordinary clicks remain u
   send('pointerup', links[1], {clientX: 125});
   assert(!send('click', links[1]).prevented);
   assert.equal(links[1].current, 'page');
+});
+
+test('the dock compacts on a sustained down-scroll and opens on reversal or returning to the top',t=>{
+ const {send,dock,scroller,tick}=fixture(t);
+ const scroll=value=>{scroller.scrollTop=value;send('scroll',scroller);tick();};
+ scroll(14);assert(!Object.hasOwn(dock.dataset,'dockCompact'));
+ scroll(27);assert(Object.hasOwn(dock.dataset,'dockCompact'));
+ scroll(24);assert(Object.hasOwn(dock.dataset,'dockCompact'));
+ scroll(12);assert(!Object.hasOwn(dock.dataset,'dockCompact'));
+ scroll(65);assert(Object.hasOwn(dock.dataset,'dockCompact'));
+ scroll(0);assert(!Object.hasOwn(dock.dataset,'dockCompact'));
 });

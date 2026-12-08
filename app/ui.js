@@ -26,5 +26,10 @@ function error(field,message){
 }
 function clearErrors(scope){for(const field of scope.querySelectorAll('[aria-invalid="true"]'))error(field,'');}
 document.addEventListener('input',e=>{const field=e.target;if(field.getAttribute?.('aria-invalid')==='true'&&field.validity?.valid)error(field,'');});
-window.BulkUI={captureFocus,restoreFocus,error,clearErrors};
+function paintRange(input) {
+ const min=Number(input.min||0),max=Number(input.max||100);
+ const progress=max>min?Math.max(0,Math.min(1,(input.valueAsNumber-min)/(max-min))):0;
+ input.style.setProperty('--range-fill', (Number.isFinite(progress)?progress*100:0)+'%');
+}
+window.BulkUI={captureFocus,restoreFocus,error,clearErrors,paintRange};
 })();
