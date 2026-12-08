@@ -4,13 +4,15 @@ An iPhone-first lean-bulk nutrition and weight tracking app. Repository: niklaus
 
 ## Development
 
-Run `npm run dev` for the local preview at http://127.0.0.1:8765. No framework or runtime npm dependencies are required. Product content lives in content/; original materials in docs/sources are development archives, not product pages. Local records remain available offline. Optional GitHub synchronization stores records in a separately authorized private repository; never bundle a token. Export before moving from a local origin to the hosted app.
+Run `npm install` and `npm run dev` for the local preview at http://127.0.0.1:8765. The build bundles the Liquid Glass controls with React and UI SDK so the browser can use them offline. Product content lives in content/ and development archives in docs/sources. Local records remain available offline. Optional GitHub synchronization stores records in a separately authorized private repository. Export before moving from a local origin to the hosted app.
 
 ## Standalone package
 
 Run `npm run build`. This generates the product content and offline resource list, then copies only runtime files to dist/. Serve dist/ from an HTTPS host for phone installation. It does not include Skills, audits, source archives, prompts, tests or development instructions. Build output is not proof of deployment or final acceptance.
 
 ## Current status
+
+0.14.9 tunes the dock lens from an iPhone recording, adds a shared sliding selection to each Home choice, and restores the sticky header’s transparency. Food and Blend controls finish their checked or switched animation before the containing view redraws. Text and numeric forms use GlassInput. The resting dock highlight is inset from the bar edge. The pantry and purchase receipt use relative sliders, dates use Date Reel, and meal sides use GlassSelect.
 
 0.13.1 repairs the mobile review findings: daily/history styles stay independent of archived training; the nutrition shortcut floats above navigation and stays visible while scrolling; larger text reflows; field errors remain beside their inputs; redraws preserve focus; common touch targets are enlarged.
 

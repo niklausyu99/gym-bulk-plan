@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#000000">
-<meta name="bulkplan-version" content="0.14.4">
+<meta name="theme-color" content="#252528">
+<meta name="bulkplan-version" content="0.14.9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BulkPlan">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="每日饮食、营养摄入与体重记录。">
 <title>BulkPlan · 饮食与体重</title>
 <meta property="og:title" content="BulkPlan · 饮食与体重">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://niklausyu99.github.io/gym-bulk-plan/">
-<meta property="og:image" content="https://niklausyu99.github.io/gym-bulk-plan/assets/icons/bulkplan-lime-512.png">
+<meta property="og:image" content="https://niklausyu99.github.io/gym-bulk-plan/assets/icons/bulkplan-glass-512.png">
 <meta property="og:image:width" content="512">
 <meta property="og:image:height" content="512">
-<meta property="og:image:alt" content="黑色背景上的 lime 运动 B 字标志">
+<meta property="og:image:alt" content="深炭绿玻璃上的亮绿 BulkPlan B 标志">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="https://niklausyu99.github.io/gym-bulk-plan/assets/icons/bulkplan-lime-180.png">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/bulkplan-lime-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://niklausyu99.github.io/gym-bulk-plan/assets/icons/bulkplan-glass-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/bulkplan-glass-32.png">
 <link rel="stylesheet" href="app/style.css">
 <link rel="stylesheet" href="app/mobile.css">
 <link rel="stylesheet" href="app/recipe.css">
@@ -27,8 +27,7 @@
 <link rel="stylesheet" href="app/theme.css"><link rel="stylesheet" href="app/pantry.css"><link rel="stylesheet" href="app/supplements.css"><link rel="stylesheet" href="app/food-icons.css"><link rel="stylesheet" href="app/nutrition-summary.css">
 <link rel="stylesheet" href="app/mobile-fixes.css">
 <link rel="stylesheet" href="app/liquid-glass.css">
-<link rel="modulepreload" href="app/vendor/onemorethink-glass.js">
-<script type="module" src="app/dock-optics.js"></script>
+<script type="module" src="app/glass-runtime.js"></script>
 <script src="app/ui.js" defer></script>
 <script src="app/glass-dock.js" defer></script>
 <script src="app/pull-refresh.js" defer></script>
@@ -47,13 +46,11 @@
 <aside id="sidebar"></aside>
 <main id="main" tabindex="-1"></main>
 <div id="pull-refresh" role="status" aria-label="下拉刷新" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5m4.5 0A7.5 7.5 0 1 0 18 17.5"/></svg></div>
-<div id="app-dock"><div id="record-action" hidden></div><div id="update-notice" hidden></div><div id="timer" hidden></div><div id="toast" role="status" aria-live="polite"></div></div>
+<div id="app-dock"><div id="record-action" hidden></div><div id="update-notice" hidden></div><div id="timer" hidden></div><div id="toast" role="status" aria-live="polite"><span id="toast-message"></span></div></div>
 <nav id="mobile-nav" aria-label="主要导航"></nav>
-<dialog id="details" aria-labelledby="dialog-title"><div class="dialog-top"><span>BulkPlan</span><button class="close-dialog" type="button" aria-label="关闭详情">关闭 <span aria-hidden="true">×</span></button></div><div id="dialog-content"></div></dialog>
-<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><h2 id="confirm-title">确认操作</h2><p id="confirm-message"></p><div class="confirm-actions"><button id="confirm-cancel" class="btn secondary" type="button">取消</button><button id="confirm-continue" class="btn" type="button">继续</button></div></dialog>
+<dialog id="details" aria-labelledby="dialog-title"><div class="dialog-top"><button class="close-dialog" type="button" aria-label="关闭详情">关闭 <span aria-hidden="true">×</span></button></div><div id="dialog-content"></div></dialog>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message"><h2 id="confirm-title">确认操作</h2><p id="confirm-message"></p><div id="confirm-slide" hidden></div><div class="confirm-actions"><button id="confirm-cancel" class="btn secondary" type="button">取消</button><button id="confirm-continue" class="btn" type="button"><span id="confirm-continue-label">继续</span></button></div></dialog>
 <dialog id="image-zoom" aria-labelledby="zoom-title"><header><h2 id="zoom-title">图片大图</h2><button type="button" id="zoom-close">关闭 ×</button></header><div id="zoom-canvas"><img id="zoom-image" alt=""></div><footer><button type="button" id="zoom-minus" aria-label="缩小图片">−</button><button type="button" id="zoom-reset">100%</button><button type="button" id="zoom-plus" aria-label="放大图片">＋</button><span>双指缩放 · 拖动查看</span></footer></dialog>
-<button id="nutrition-fab" class="nutrition-fab" type="button" aria-label="打开今日营养" aria-haspopup="dialog" aria-controls="nutrition-summary" aria-expanded="false" hidden></button>
-<dialog id="nutrition-summary" aria-labelledby="nutrition-summary-title"><header class="nutrition-summary-header"><div><small id="nutrition-summary-date"></small><h2 id="nutrition-summary-title">今日营养</h2></div><button id="nutrition-summary-close" type="button" aria-label="收起今日营养">收起 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></header><div id="nutrition-summary-content"></div></dialog>
 <input id="import-file" type="file" accept="application/json,.json" hidden>
 <noscript>BulkPlan 需要启用 JavaScript。</noscript>
 </body>

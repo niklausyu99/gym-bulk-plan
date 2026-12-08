@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),dist=resolve(root,'dist');
 mkdirSync(resolve(root,'work'),{recursive:true});
 await import('./build-content.mjs');
+await import('./build-glass.mjs');
 await import('./build-offline.mjs');
 const sw=readFileSync(resolve(root,'sw.js'),'utf8'),files=[...new Set([...JSON.parse(sw.match(/^const FILES=(.+);$/m)[1]),'sw.js'])];
 const marker=resolve(dist,'.bulkplan-build');

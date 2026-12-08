@@ -31,5 +31,38 @@ function paintRange(input) {
  const progress=max>min?Math.max(0,Math.min(1,(input.valueAsNumber-min)/(max-min))):0;
  input.style.setProperty('--range-fill', (Number.isFinite(progress)?progress*100:0)+'%');
 }
-window.BulkUI={captureFocus,restoreFocus,error,clearErrors,paintRange};
+function relativeLevel(value){return value<=0?'见底':value<30?'偏少':value<65?'大约一半':value<90?'还有不少':'充足';}
+function replaceMain(main, markup){
+ const tracks=[...main.querySelectorAll('[data-mode-track]')];
+ if(!tracks.length){main.innerHTML=markup;return;}
+ const template=document.createElement('template');
+ template.innerHTML=markup;
+ for(const track of tracks){
+  const incoming=template.content.querySelector(`[data-mode-track="${track.dataset.modeTrack}"]`);
+  if(!incoming)continue;
+  const selected=incoming.querySelector('[aria-pressed=true]')?.dataset.param;
+  const previous=track.querySelector('[data-glass-highlight]');
+  const options=[...track.querySelectorAll('[data-glass-option]')];
+  const next=options.find(option=>option.dataset.param===selected);
+  if(!next||!previous)continue;
+  for(const option of options)option.setAttribute('aria-pressed',String(option===next));
+  if(previous.parentElement!==next)next.prepend(previous);
+  track.style.setProperty('--mode-index',options.indexOf(next));
+  incoming.replaceWith(track);
+ }
+ main.replaceChildren(template.content);
+}
+function replaceResults(key,markup){
+ const selector=`[data-search-results="${key}"]`;
+ const current=document.querySelector(selector);
+ if(!current)return false;
+ const template=document.createElement('template');
+ template.innerHTML=markup;
+ const next=template.content.querySelector(selector);
+ if(!next)return false;
+ current.replaceWith(next);
+ window.dispatchEvent(new Event('bulkplan-render'));
+ return true;
+}
+window.BulkUI={captureFocus,restoreFocus,error,clearErrors,paintRange,relativeLevel,replaceMain,replaceResults};
 })();

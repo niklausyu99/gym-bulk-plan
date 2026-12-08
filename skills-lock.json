@@ -1,0 +1,20 @@
+{
+  "repository": "niklausyu99/gym-bulk-plan",
+  "skills": [
+    {
+      "name": "liquid-glass",
+      "source": "https://github.com/bilalgursen/liquid-glass",
+      "source_path": "skills/liquid-glass",
+      "commit": "868fd3a1a9a08cc51ad6b99545fc81614a2ce131",
+      "version": "868fd3a1a9a08cc51ad6b99545fc81614a2ce131",
+      "path": ".agents/skills/liquid-glass",
+      "file_count": 3,
+      "tree_sha256": "c7bdd2229b45ed40d923735e27fe92a1610a4bea761da571f9520e5001293cdb",
+      "files": {
+        "SKILL.md": "175bb29e757236540bf4cdf719d4413e30766ee80ee685570e3d34fe4add4d30",
+        "references/components.md": "6a6664bfac336e7c736f350713a0a7ff7ddad9288050c044f93df88630aac85a",
+        "references/layout.md": "c2b410e8e3722304d481823ea7d971a551c915f4ae830a522c901e96b6039633"
+      }
+    }
+  ]
+}

@@ -3,28 +3,54 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
 function boot(initial){const elements=new Map(),handlers={},events={},storage=new Map(initial?[['bulkplan-v2',JSON.stringify(initial)]]:[]);function el(key){if(!elements.has(key))elements.set(key,{innerHTML:'',style:{},dataset:{},value:'',open:false,scrollTop:0,addEventListener:(n,fn)=>{elements.get(key).listeners[n]=fn;},listeners:{},focus(){},scrollIntoView(){},scrollTo(){},showModal(){this.open=true;},close(){this.open=false;},querySelector:()=>null,querySelectorAll:()=>[]});return elements.get(key);}
  const context={console,Date,crypto,structuredClone,URL,Blob,location:{hash:'#training'},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},document:{visibilityState:'visible',querySelector:el,querySelectorAll:()=>[],addEventListener:(n,fn)=>handlers[n]=fn},setTimeout:()=>1,clearTimeout(){},setInterval:()=>1,scrollTo(){},Event:class{constructor(type){this.type=type;}}};context.window=context;context.addEventListener=(n,fn)=>events[n]=fn;context.dispatchEvent=e=>events[e.type]?.(e);context.scrollY=0;
- for(const [,file] of fs.readFileSync('index.html','utf8').matchAll(/<script src="(app\/[^"]+)"/g)){if(['app/pwa.js','app/zoom.js','app/nutrition-summary.js'].includes(file))continue;vm.runInNewContext(fs.readFileSync(file,'utf8'),context,{filename:file});}
+ for(const [,file] of fs.readFileSync('index.html','utf8').matchAll(/<script src="(app\/[^"]+)"/g)){if(['app/pwa.js','app/zoom.js'].includes(file))continue;vm.runInNewContext(fs.readFileSync(file,'utf8'),context,{filename:file});}
  const click=(action,param='')=>handlers.click({target:{closest:()=>({dataset:{action,param}})}}),read=()=>JSON.parse(storage.get('bulkplan-v2'));return {context,el,handlers,events,storage,click,read};}
 
 test('记录与备份页提供私有连接和统一恢复入口',()=>{const app=boot();app.context.location.hash='#settings';app.events.hashchange();const html=app.el('#main').innerHTML;assert(html.includes('私有云端记录'));assert(html.includes('type="password"'));assert(html.includes('bulkplan-private-data'));assert(html.includes('恢复备份'));assert(!/sync-now|sync-local|sync-remote|导出线上版本/.test(html));});
 
+test('日期滚轮提交选中日期，浏览过去不会建立空记录',async()=>{
+ const app=boot(),C=app.context.BulkCore;
+ const today=C.iso(new Date()),past=C.shift(today,-3);
+ app.context.location.hash='#nutrition';app.events.hashchange();
+ await app.handlers.change({target:{dataset:{dietDate:''},value:past}});
+ assert(app.el('#main').innerHTML.includes(`data-diet-date value="${past}"`));
+ await app.handlers.change({target:{dataset:{dietDate:''},value:C.shift(today,1)}});
+ assert(app.el('#main').innerHTML.includes(`data-diet-date value="${past}"`));
+ assert(!app.storage.has('bulkplan-v2'));
+ app.context.location.hash='#history';app.events.hashchange();
+ await app.handlers.change({target:{dataset:{},id:'history-date',value:past}});
+ assert(app.el('#main').innerHTML.includes(`id="history-date" value="${past}"`));
+ await app.handlers.change({target:{dataset:{},id:'history-date',value:''}});
+ assert.match(app.el('#main').innerHTML,/id="history-date" value=""/);
+});
+
+test('未连接云端时，刷新按钮和通知只报告本机刷新',async()=>{
+ const app=boot();
+ app.context.location.hash='#settings';app.events.hashchange();
+ await app.click('refresh-backup');
+ assert.equal(app.el('#toast-message').textContent,'已刷新本机记录。');
+ assert(Object.hasOwn(app.el('#toast').dataset,'visible'));
+});
+
 test('鸡胸核心选项独立勾选两份，Side不勾时仅计鸡胸；加份可以继续记录',async()=>{const app=boot();app.context.location.hash='#nutrition';app.events.hashchange();assert(app.el('#main').innerHTML.includes('chicken-daily'));for(const i of [0,1])await app.handlers.change({target:{dataset:{chickenPortion:String(i)},checked:true,closest:()=>null}});await app.click('chicken-add');const p=app.read().plans[app.context.BulkCore.iso(new Date())];assert.equal(p.chickenPortions.length,3);assert.deepEqual(p.eaten,['chicken-0','chicken-1']);assert.equal(app.context.BulkCore.nutrition(app.context.BulkMeals.items(p,app.context.BULK_DATA.sides).filter(x=>p.eaten.includes(x.id))).k,526);});
 test('旧版三份副本数组可从正常导入入口逐一恢复，不必手工拆JSON',async()=>{const app=boot(),packs=[1,2,3].map(inventory=>({app:'BulkPlan',exportedAt:'2026-10-31T12:00:00Z',data:{...app.context.BulkCore.emptyState(),inventory}}));for(let i=0;i<3;i++){await app.el('#import-file').listeners.change({target:{files:[{size:100,text:async()=>JSON.stringify(packs)}],value:'file.json'}});assert(app.el('#dialog-content').innerHTML.includes('选择要恢复的副本'));const accepted=app.click('recovery-import',String(i));app.el('#confirm-continue').listeners.click();await accepted;assert.equal(app.read().inventory,i+1);assert(app.context.BulkCore.validateState(app.read()));}});
 
-test('采购页首次浏览不伪造库存；补货确认前可取消；食物加入计划保留营养快照',async()=>{const app=boot();app.context.location.hash='#pantry';app.events.hashchange();assert(app.el('#main').innerHTML.includes('先盘点常备食材'));assert(!app.storage.has('bulkplan-v2'));await app.click('pantry-open','peanut');assert(app.el('#dialog-content').innerHTML.includes('data-pantry-range'));await app.click('pantry-amount','40');await app.click('pantry-save');assert.equal(app.read().pantry.items.peanut.amount,40);await app.click('pantry-purchase','peanut');assert.equal(app.el('#details').open,false);assert.equal(app.read().pantry.items.peanut.amount,40);const receipt=Object.keys(app.read().pantry.receipts)[0];await app.click('pantry-section','receipts');assert(app.el('#main').innerHTML.includes('data-receipt-form'));await app.click('pantry-receipt-cancel',receipt);assert(!app.read().pantry.receipts[receipt]);app.context.location.hash='#nutrition';app.events.hashchange();await app.click('food-open','milo-crackers');await app.click('food-crackers','10');await app.click('food-save');const s=app.read(),p=Object.values(s.plans)[0];assert.equal(p.addons[0].foodId,'milo-crackers');assert(p.addons[0].name.includes('10片'));assert.equal(p.eaten.length,0);assert(app.context.BulkCore.validateState(s));});
+test('采购页首次浏览不伪造库存；补货确认前可取消；食物加入计划保留营养快照',async()=>{const app=boot();app.context.location.hash='#pantry';app.events.hashchange();assert(app.el('#main').innerHTML.includes('先盘点常备食材'));assert(!app.storage.has('bulkplan-v2'));await app.handlers.change({target:{dataset:{pantryInline:'peanut',stockRevision:'',stockScale:'100'},value:'40'}});assert.equal(app.read().pantry.items.peanut.amount,40);await app.click('pantry-purchase','peanut');assert.equal(app.el('#details').open,false);assert.equal(app.read().pantry.items.peanut.amount,40);const receipt=Object.keys(app.read().pantry.receipts)[0];await app.click('pantry-section','receipts');assert(app.el('#main').innerHTML.includes('data-pantry-receipt'));await app.click('pantry-receipt-cancel',receipt);assert(!app.read().pantry.receipts[receipt]);app.context.location.hash='#nutrition';app.events.hashchange();await app.click('food-open','milo-crackers');await app.click('food-crackers','10');await app.click('food-save');const s=app.read(),p=Object.values(s.plans)[0];assert.equal(p.addons[0].foodId,'milo-crackers');assert(p.addons[0].name.includes('10片'));assert.equal(p.eaten.length,0);assert(app.context.BulkCore.validateState(s));});
 
 
-test('库存滑杆松手才保存，买到待入库不弹窗，填数量后一次更新库存',async()=>{
+test('库存与入库只在滑杆松手时保存，页面不显示克数与数量输入',async()=>{
  const app=boot();app.context.location.hash='#pantry';app.events.hashchange();
  const body=()=>app.el('#main').innerHTML;
  assert.match(body(),/data-pantry-inline="milk"/);
- const displayed={textContent:''};
+ assert(!body().includes('is-low'));
  const slider={
-  dataset:{pantryInline:'milk',stockRevision:'',stockUnit:'ml'},value:'250',
-  classList:{contains:()=>false},setAttribute(){},closest:()=>({querySelector:()=>displayed})
+  dataset:{pantryInline:'milk',stockRevision:'',stockScale:'1000'},value:'25',
+  classList:{contains:()=>false},
+  hasAttribute:name=>name==='data-relative-range',
+  setAttribute(key,value){this[key]=value;}
  };
  app.handlers.input({target:slider});
- assert.equal(displayed.textContent,'250 ml');
+ assert.equal(slider['aria-valuetext'],'偏少');
  assert(!app.storage.has('bulkplan-v2'));
  await app.handlers.change({target:slider});
  assert.equal(app.read().pantry.items.milk.amount,250);
@@ -32,14 +58,31 @@ test('库存滑杆松手才保存，买到待入库不弹窗，填数量后一�
  await app.click('pantry-purchase','milk');
  await app.click('pantry-section','receipts');
  const entry=Object.values(app.read().pantry.receipts)[0];
- const form={dataset:{receiptForm:entry.id},elements:{namedItem:name=>({value:name==='quantity'?'1.5':'L'})},querySelector:()=>({textContent:''})};
- await app.handlers.submit({target:{closest:()=>form},preventDefault(){}});
- assert.equal(app.read().pantry.items.milk.amount,1750);
- assert.equal(app.read().pantry.receipts[entry.id].quantity,1.5);
- await app.handlers.submit({target:{closest:()=>form},preventDefault(){}});
- assert.equal(app.read().pantry.items.milk.amount,1750);
+ assert.match(body(),/data-pantry-receipt=/);
+ assert.doesNotMatch(body(),/type="number"|<select|name="quantity"/);
+ const purchase={dataset:{pantryReceipt:entry.id},value:'0',hasAttribute:slider.hasAttribute,setAttribute:slider.setAttribute,classList:slider.classList};
+ await app.handlers.change({target:purchase});
+ assert.equal(app.read().pantry.receipts[entry.id].receivedAt,undefined);
+ purchase.value='50';
+ app.handlers.input({target:purchase});
+ assert.equal(app.read().pantry.items.milk.amount,250);
+ const s=app.read(),data=app.context.BULK_DATA.pantryItems.find(item=>item.id==='milk');
+ const stock=app.context.BulkPantry.get(s,data);
+ const addition=app.context.BulkPantry.round(Math.max(stock.target,stock.pack)/2);
+ await app.handlers.change({target:purchase});
+ assert.equal(app.read().pantry.items.milk.amount,250+addition);
+ assert.equal(app.read().pantry.receipts[entry.id].quantity,addition);
+ await app.handlers.change({target:purchase});
+ assert.equal(app.read().pantry.items.milk.amount,250+addition);
+ const transaction=app.read().pantry.receipts[entry.id].transaction;
+ await app.click('pantry-undo',transaction);
+ assert.equal(app.read().pantry.items.milk.amount,250);
+ assert.equal(app.read().pantry.receipts[entry.id].receivedAt,undefined);
  await app.click('pantry-section','stock');
- assert.match(body(),/value="1750"[^>]*data-pantry-inline="milk"/);
+ const item=app.read().pantry.items.milk;
+ await app.handlers.change({target:{dataset:{pantryInline:'milk',stockRevision:item.revision,stockScale:'1000'},value:'0'}});
+ assert.equal(app.read().pantry.items.milk.amount,0);
+ assert.doesNotMatch(body(),/is-low|data-inline-stock-value/);
 });
 test('更多选择和搭配入口实际可用，不会自动添加摄入或回购；组合分项加入计划',async()=>{const app=boot();app.context.location.hash='#nutrition';app.events.hashchange();await app.click('food-jump');assert(app.el('#main').innerHTML.includes('搭配灵感'));await app.click('food-scope','more');assert(app.el('#main').innerHTML.includes('NESTUM 原味谷物粉'));assert(!app.storage.has('bulkplan-v2'));await app.click('pantry-queue','wrap');assert(app.read().pantry.items.wrap.queued);assert.equal(app.read().pantry.items.wrap.amount,null);assert.deepEqual(app.read().plans,{});await app.click('food-scope','pairings');assert(app.el('#main').innerHTML.includes('白切片面包＋芝士'));await app.click('pairing-open','bread-cheese');assert(app.el('#dialog-content').innerHTML.includes('分别加入今日计划'));await app.click('pairing-save');const s=app.read(),p=Object.values(s.plans)[0];assert.equal(p.addons.length,2);assert.deepEqual(p.addons.map(a=>a.foodId),['bread','cheese']);assert.equal(p.eaten.length,0);assert(app.context.BulkCore.validateState(s));});
 
@@ -155,17 +198,41 @@ test('页面退出和更新保存忽略事件参数，仍写入有效状态',asy
 test('手机悬浮底栏只有图标，并保留可访问名称和当前页标记',()=>{
  const app=boot();app.context.location.hash='#more';app.events.hashchange();
  const nav=app.el('#mobile-nav').innerHTML;
- assert.deepEqual([...nav.matchAll(/aria-label="([^"]+)"/g)].map(match=>match[1]),['今天','饮食','进度','食物与采购']);
+ assert.deepEqual([...nav.matchAll(/aria-label="([^"]+)"/g)].map(match=>match[1]),['今天','饮食','今日营养','进度','食物与采购']);
  assert(!/<span|>今天<|>饮食<|>进度<|>更多</.test(nav));
  assert(!nav.includes('#more'));
  const header=app.el('#sidebar').innerHTML;
- assert.match(header,/class="header-menu" href="#more" aria-label="更多" aria-current="page"/);
- assert.match(header,/class="header-settings" href="#settings" aria-label="设置与备份"/);
+ assert.match(header,/class="header-menu" data-glass-skip href="#more" aria-label="更多" aria-current="page"/);
+ assert.match(header,/class="header-settings" data-glass-skip href="#settings" aria-label="设置与备份"/);
  assert(!header.includes('data-sync-indicator'));
  app.context.location.hash='#progress';app.events.hashchange();
  assert.match(app.el('#mobile-nav').innerHTML,/#progress" draggable="false" class="active" aria-label="进度" aria-current="page"/);
 });
-test('训练入口与页面下架，旧书签回首页；历史仅显示饮食和体重',async()=>{const app=boot();for(const hash of ['#home','#training','#training/record/incline','#movement','#movement/flat','#progress','#more','#settings','#guide','#history']){app.context.location.hash=hash;app.events.hashchange();const html=app.el('#main').innerHTML;assert(!/href="#(?:training|movement)|data-action="(?:start|resume|session-edit|session-detail|log|plan-add)"|训练草稿|最近28天训练/.test(html),hash);assert(!app.el('#mobile-nav').innerHTML.includes('#training'));assert.equal((app.el('#mobile-nav').innerHTML.match(/<a /g)||[]).length,4);}assert(!app.el('#main').innerHTML.includes('训练记录'));assert(app.el('#main').innerHTML.includes('饮食记录'));await app.click('history-kind','training');assert(!app.el('#main').innerHTML.includes('训练记录'));assert(app.el('#main').innerHTML.includes('饮食记录'));});
+test('今日营养进入主导航，首页摘要与历史营养使用正确日期',async()=>{
+ const app=boot(),C=app.context.BulkCore,date=C.iso(new Date()),past=C.shift(date,-2);
+ const html=()=>app.el('#main').innerHTML;
+ assert.match(html(),/class="home-nutrition-open" href="#summary"/);
+ assert.match(html(),/蛋白质[\s\S]*碳水[\s\S]*脂肪/);
+ assert(!fs.readFileSync('index.html','utf8').includes('nutrition-fab'));
+ app.context.location.hash='#summary';app.events.hashchange();
+ assert.match(html(),/<h1>今日营养<\/h1>/);
+ assert.match(html(),/已记录摄入/);
+ await app.click('summary-mode','planned');
+ assert.match(html(),/按当前计划/);
+ await app.click('summary-tab','micros');
+ assert.match(html(),/维生素与矿物质/);
+ app.context.location.hash='#summary/'+past;app.events.hashchange();
+ assert.match(html(),/<h1>当天营养<\/h1>/);
+ assert(html().includes(past));
+ assert.match(html(),/已记录摄入/);
+ await app.click('summary-foods');
+ app.events.hashchange();
+ assert.equal(app.context.location.hash,'#nutrition/foods');
+ assert(html().includes(past));
+ assert(!app.storage.has('bulkplan-v2'));
+});
+
+test('训练入口与页面下架，旧书签回首页；历史仅显示饮食和体重',async()=>{const app=boot();for(const hash of ['#home','#training','#training/record/incline','#movement','#movement/flat','#progress','#more','#settings','#guide','#history']){app.context.location.hash=hash;app.events.hashchange();const html=app.el('#main').innerHTML;assert(!/href="#(?:training|movement)|data-action="(?:start|resume|session-edit|session-detail|log|plan-add)"|训练草稿|最近28天训练/.test(html),hash);assert(!app.el('#mobile-nav').innerHTML.includes('#training'));assert.equal((app.el('#mobile-nav').innerHTML.match(/<a /g)||[]).length,5);}assert(!app.el('#main').innerHTML.includes('训练记录'));assert(app.el('#main').innerHTML.includes('饮食记录'));await app.click('history-kind','training');assert(!app.el('#main').innerHTML.includes('训练记录'));assert(app.el('#main').innerHTML.includes('饮食记录'));});
 test('下架后保留旧训练、草稿和计时数据，饮食保存与刷新不推进循环',async()=>{const C=require('../app/core.js'),E=require('../app/equipment.js'),s=C.emptyState(),e=E.create({id:'incline'}),date=C.iso(new Date());s.cursor=3;s.restEnds=Date.now()-10000;s.draft={id:'archived-draft',date,day:'push',started:Date.now()-20000,exercises:[e],checks:[false,false,false,false],note:'keep',recovery:'normal'};s.sessions=[{...structuredClone(s.draft),id:'archived-session',finished:Date.now()-15000}];s.events=[{date,phase:'push',sessionId:'archived-session'}];assert(C.validateState(s));const app=boot(s),before=structuredClone(s);await app.click('day-mode','rest');await app.context.BulkPlan.flush();const q=app.read();for(const key of ['draft','sessions','events','cursor','restEnds'])assert.deepEqual(q[key],before[key],key);assert(!app.el('#main').innerHTML.includes('继续这次训练'));assert(C.validateState(q));const reloaded=boot(q);await reloaded.context.BulkPlan.flush();for(const key of ['draft','sessions','events','cursor','restEnds'])assert.deepEqual(reloaded.read()[key],before[key],key);});
 test('当天饮食日型独立于旧训练循环，新一天沿用最近一次日型而不复制已吃',async()=>{const C=require('../app/core.js'),s=C.emptyState(),date=C.iso(new Date());s.cursor=0;s.plans[C.shift(date,-1)]=C.defaultPlan(false);const app=boot(s);assert(app.el('#main').innerHTML.includes('热量目标 · 休息日'));await app.click('day-mode','gym');assert.equal(app.read().plans[date].gym,true);assert.deepEqual(app.read().plans[date].eaten,[]);assert.equal(app.read().cursor,0);});
 test('发布包不加载训练界面或媒体，GitHub源码仍保留恢复资料',()=>{const html=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8'),files=JSON.parse(sw.match(/^const FILES=(.+);$/m)[1]);for(const name of ['workout','workout-view','equipment','equipment-view','muscle-maps','animation-view','shoulder','custom-exercise-view']){assert(!html.includes('src="app/'+name+'.js"'));assert(!files.includes('app/'+name+'.js'));assert(fs.existsSync('app/'+name+'.js'));}assert(!files.some(x=>x.includes('/animations/')||x.includes('/muscle-maps/')));assert(!Object.hasOwn(require('node:vm').runInNewContext(fs.readFileSync('app/handbook.js','utf8')+';window.BulkHandbook',{window:{}}),'training'));});

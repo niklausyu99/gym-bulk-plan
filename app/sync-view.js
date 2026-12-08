@@ -14,7 +14,7 @@ window.BulkSyncView={
           <label class="field">私有仓库<input id="sync-repo" value="${esc(c.repo)}" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
           <label class="field" style="grid-column:1/-1">访问令牌<input id="sync-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="仅限此私有仓库的令牌"></label>
         </div>
-        <label class="inline small section"><input id="sync-remember" type="checkbox" ${c.remember||!c.configured?'checked':''}>在这台私人设备上保持连接</label>
+        <label class="inline small section"><input id="sync-remember" type="checkbox" role="switch" ${c.remember||!c.configured?'checked':''}>在这台私人设备上保持连接</label>
         <p class="small">保持连接会在此浏览器保存令牌。令牌只发送给 GitHub。断开连接会移除本机保存的令牌。</p>
         <div class="inline section">${btn('连接私有仓库','sync-connect')}<a class="btn text" href="https://github.com/settings/personal-access-tokens/new?name=BulkPlan&expires_in=90&contents=write" target="_blank" rel="noopener noreferrer">创建访问令牌</a></div>
         ${c.configured?`<div class="section">${btn('断开连接','sync-disconnect','','text')}</div>`:''}

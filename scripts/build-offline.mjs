@@ -5,7 +5,7 @@ import {resolve,dirname} from 'node:path';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const appFiles=[...readFileSync(resolve(root,'index.html'),'utf8').matchAll(/(?:src|href)="(app\/[^"]+)"/g)].map(m=>m[1]);
 const foodIcons=JSON.parse(readFileSync(resolve(root,'content/food-icons.json'),'utf8'));
-const files=[...Object.values(foodIcons.assets).map(a=>a.src),'index.html','manifest.webmanifest',...appFiles,'assets/blend-layered-jar.webp','assets/blend-thumb.webp','assets/icons/bulkplan-lime-32.png','assets/icons/bulkplan-lime-192.png','assets/icons/bulkplan-lime-512.png','assets/icons/bulkplan-lime-180.png','apple-touch-icon.png','assets/icons/apple-touch-icon.png'];
+const files=[...Object.values(foodIcons.assets).map(a=>a.src),'index.html','manifest.webmanifest',...appFiles,'assets/blend-layered-jar.webp','assets/blend-thumb.webp','assets/icons/bulkplan-glass-32.png','assets/icons/bulkplan-glass-192.png','assets/icons/bulkplan-glass-512.png','assets/icons/bulkplan-glass-180.png','assets/icons/bulkplan-glass-mark.png','apple-touch-icon.png','assets/icons/apple-touch-icon.png'];
 const hash=createHash('sha256');for(const f of files)hash.update(f).update(readFileSync(resolve(root,f)));const version=hash.digest('hex').slice(0,12);
 const source=`'use strict';
 const PREFIX='bulkplan-shell-'+encodeURIComponent(new URL(self.registration.scope).pathname)+'-';

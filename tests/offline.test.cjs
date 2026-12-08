@@ -11,8 +11,8 @@ test('完成整套离线资源缓存才启用新 worker，旧更新按钮仍可�
  assert.equal(r.activated,0);
  await installation;
  assert(r.requested.some(url=>url.endsWith('/app/glass-dock.js')));
- assert(r.requested.some(url=>url.endsWith('/app/dock-optics.js')));
- assert(r.requested.some(url=>url.endsWith('/app/vendor/onemorethink-glass.js')));
+ assert(r.requested.some(url=>url.endsWith('/app/glass-runtime.js')));
+ assert(r.requested.some(url=>url.endsWith('/assets/icons/bulkplan-glass-mark.png')));
  assert.equal(r.activated,1);
  r.handlers.message({data:{type:'ACTIVATE_UPDATE'}});
  assert.equal(r.activated,2);

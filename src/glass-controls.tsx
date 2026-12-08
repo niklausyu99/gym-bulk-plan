@@ -1,0 +1,249 @@
+import { useLayoutEffect, useRef, useState, type ReactNode, type HTMLAttributes } from 'react'
+import { createPortal } from 'react-dom'
+import { createRoot } from 'react-dom/client'
+import { GlassLens } from './liquid-glass/glass-lens'
+import { GlassCard } from './liquid-glass/glass-card'
+import { GlassSlideToConfirm } from './liquid-glass/glass-slide-to-confirm'
+import { GlassInput } from './liquid-glass/glass-input'
+import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer'
+import { Checkbox } from './liquid-glass/controls/Checkbox'
+import { Switch } from './liquid-glass/controls/Switch'
+import { DateField, SelectField } from './glass-fields'
+
+const accent = '#affa01'
+const softLight: GlassOptics = {light:.32,rim:.35,fresnel:0,reflection:.25,caustic:0,mirror:0,cursorLight:false,shadow:0}
+const cardLight: GlassOptics = {...softLight,light:0,rim:0,inner:0,reflection:0}
+const chrome: GlassOptics = {...softLight,refraction:.38,dispersion:.015,borderAlpha:0,outlineAlpha:0,tintColor:'#252528'}
+const actionLight: GlassOptics = {...softLight,light:.68,rim:.57,rimWidth:.42,fresnel:.12,reflection:.47}
+const searchIds = ['pantry-search', 'food-library-search', 'doc-search']
+const grouped = '.pantry-section-tabs,.food-scope,.history-controls,.nutrition-summary-mode,.nutrition-summary-tabs'
+const textActions = '.text,.shopping-secondary,.row-link,.stock-settings-trigger,.meal-edit-name'
+const buttons = '#main button.btn, #main button[aria-pressed=true], #main a.btn, #main .app-link, dialog button.btn, dialog a.btn, #update-notice button, #update-notice a'
+const cards = '#main :is(.panel,.pantry-item,.pantry-overview,.chapter,.food-choice,.receipt-row,.pairing-card,.ingredient-row,.supplement-card,.blend-summary), #sidebar, #details, #confirm-dialog, #quick-menu, #toast'
+const formInputs = 'input:is(:not([type]),[type=text],[type=number],[type=email],[type=url],[type=tel],[type=password])'
+const nativeFields = '#main :is(select,textarea), dialog :is(select,textarea)'
+const mountedControls = '.glass-slider-slot,.glass-flag-slot,.glass-search-slot,.glass-input-slot,.glass-date-slot,.glass-select-slot,[data-glass-popup]'
+const searchIcon = <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+
+function FieldSearch({input}: {input: HTMLInputElement}) {
+  const id = input.dataset.searchId!
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const field = ref.current?.querySelector('input')
+    if (!field) return
+    const restore = document.activeElement === input
+    input.removeAttribute('id')
+    input.hidden = true
+    if (restore) {
+      field.focus({preventScroll:true})
+      field.setSelectionRange(input.selectionStart,input.selectionEnd)
+    }
+  }, [input])
+  return <div ref={ref} className="glass-search-control">
+    <GlassInput id={id} type="search" defaultValue={input.value} size="lg"
+      inputMode="search" autoComplete="off" spellCheck={false} placeholder={input.placeholder}
+      aria-label={input.getAttribute('aria-label') || '搜索饮食手册'} start={searchIcon}
+      className="bulk-search-host w-full" inputClassName="bulk-search-input"
+      clearLabel="清除搜索" material="tinted" optics={softLight} shake={false}
+      onValueChange={(_, details) => {
+        if (details.reason !== 'clear-press') return
+        queueMicrotask(() => ref.current?.querySelector('input')?.dispatchEvent(new Event('input',{bubbles:true})))
+      }}
+    />
+  </div>
+}
+
+function FormInput({source}: {source: HTMLInputElement}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const attributes = Object.fromEntries(Array.from(source.attributes)
+    .filter(({name})=>(name.startsWith('data-') && name !== 'data-glass-input-claimed') || name.startsWith('aria-'))
+    .map(({name,value})=>[name,value]))
+
+  useLayoutEffect(() => {
+    const input = ref.current?.querySelector('input')
+    if (!input) return
+    const focused = document.activeElement === source
+    source.remove()
+    if (!focused) return
+    input.focus({preventScroll:true})
+    if (source.selectionStart != null) input.setSelectionRange(source.selectionStart,source.selectionEnd)
+  },[source])
+
+  return <div ref={ref} className="glass-form-control">
+    <GlassInput {...attributes} id={source.id || undefined} type={source.type}
+      name={source.name || undefined} form={source.getAttribute('form') || undefined}
+      required={source.required} disabled={source.disabled} readOnly={source.readOnly}
+      min={source.min || undefined} max={source.max || undefined} step={source.step || undefined}
+      maxLength={source.maxLength >= 0 ? source.maxLength : undefined}
+      minLength={source.minLength >= 0 ? source.minLength : undefined}
+      pattern={source.pattern || undefined} placeholder={source.placeholder}
+      autoComplete={source.autocomplete || undefined} autoCapitalize={source.autocapitalize || undefined}
+      spellCheck={source.hasAttribute('spellcheck') ? source.spellcheck : undefined}
+      inputMode={(source.inputMode || undefined) as HTMLAttributes<HTMLInputElement>['inputMode']}
+      defaultValue={source.value}
+      inputClassName={`bulk-form-input ${source.className}`}
+      className="glass-input-host w-full" material="clear" size="lg" tint={.70} blur={4}
+      optics={{...softLight,tintColor:'#222822',borderColor:'#b3bfb2',borderAlpha:.19,borderWidth:1,outlineAlpha:0,refraction:.32}}
+      clearable={false}/>
+  </div>
+}
+
+function Flag({input,label}: {input: HTMLInputElement; label: string}) {
+  const [checked,setChecked] = useState(input.checked)
+  const ref = useRef<HTMLSpanElement>(null)
+  const toggle = input.getAttribute('role') === 'switch'
+  useLayoutEffect(() => {
+    const focused = document.activeElement === input
+    const part = ref.current?.querySelector<HTMLElement>('[role=switch],[role=checkbox],button')
+    part?.setAttribute('aria-label',label)
+    const hidden = ref.current?.querySelector<HTMLInputElement>('input[type=checkbox]:not([role])')
+    hidden?.setAttribute('aria-hidden','true')
+    input.dataset.glassReplaced = ''
+    if (focused) part?.focus({preventScroll:true})
+    const sync = () => setChecked(input.checked)
+    input.addEventListener('change',sync)
+    return () => input.removeEventListener('change',sync)
+  }, [input,label])
+  const onChange = (next: boolean) => {
+    input.checked = next
+    setChecked(next)
+    input.dispatchEvent(new Event('change',{bubbles:true}))
+    if (input.checked !== next) setChecked(input.checked)
+  }
+  const props = {checked,onChange,label:'',disabled:input.disabled,theme:'dark' as const,color:accent,size:'md' as const}
+  return <span ref={ref} className="bulk-glass-flag">{toggle ? <Switch {...props}/> : <Checkbox {...props}/>}</span>
+}
+
+type Surface = {id:number; source:HTMLElement; target:HTMLElement; child:ReactNode; value?:string|null}
+const surfaces = new Map<HTMLElement,Surface>()
+let portalRoot: ReturnType<typeof createRoot>
+let key = 0
+
+function surface(source: HTMLElement, target: HTMLElement, child: ReactNode) {
+  surfaces.set(source,{source,target,child,id:++key})
+}
+
+function slot(input: HTMLElement, className: string) {
+  const host = document.createElement('span')
+  host.className = className
+  input.insertAdjacentElement('afterend',host)
+  return host
+}
+
+export function syncGlassControls(webgl: () => boolean) {
+  if (!portalRoot) {
+    const mount = document.createElement('div')
+    mount.className = 'glass-portal-root'
+    document.body.append(mount)
+    portalRoot = createRoot(mount)
+  }
+  let changed = false
+  for (const [source, value] of surfaces) {
+    if (source.isConnected && value.target.isConnected) continue
+    surfaces.delete(source)
+    changed = true
+  }
+
+  for (const id of searchIds) {
+    const input = document.getElementById(id)
+    if (!(input instanceof HTMLInputElement) || input.classList.contains('bulk-search-input') || surfaces.has(input)) continue
+    input.dataset.searchId = id
+    input.closest('label')?.classList.add('glass-search-label')
+    surface(input,slot(input,'glass-search-slot'),<FieldSearch input={input}/>)
+    changed = true
+  }
+
+  for (const input of document.querySelectorAll<HTMLInputElement>('#main input[type=date]')) {
+    if (surfaces.has(input)) continue
+    surface(input,slot(input,'glass-date-slot'),<DateField input={input}/>)
+    changed = true
+  }
+  for (const select of document.querySelectorAll<HTMLSelectElement>('#main select[data-side],#main select[data-pantry-category]')) {
+    if (surfaces.has(select)) continue
+    surface(select,slot(select,'glass-select-slot'),<SelectField select={select}/>)
+    changed = true
+  }
+
+  for (const input of document.querySelectorAll<HTMLInputElement>(`#main ${formInputs}, dialog ${formInputs}`)) {
+    if (input.closest(mountedControls) || input.dataset.glassInputClaimed != null) continue
+    const target = slot(input,'glass-input-slot')
+    surface(target,target,<FormInput source={input}/>)
+    input.dataset.glassInputClaimed = ''
+    changed = true
+  }
+
+  for (const field of document.querySelectorAll<HTMLElement>(nativeFields)) {
+    if (surfaces.has(field) || field.closest(mountedControls)) continue
+    const host = document.createElement('span')
+    host.className = 'glass-native-field'
+    host.dataset.glassHost = ''
+    field.replaceWith(host)
+    host.append(field)
+    surface(field,host,<GlassLayer material="tinted" optics={softLight} swell={false} pull={false}/>)
+    changed = true
+  }
+
+  if (webgl()) {
+    const toggles = document.querySelectorAll<HTMLInputElement>('#main input[type=checkbox], dialog input[type=checkbox]')
+    for (const input of toggles) {
+      if (surfaces.has(input) || input.closest(mountedControls)) continue
+      const label = input.getAttribute('aria-label') || input.labels?.[0]?.textContent?.trim() || '选择'
+      surface(input,slot(input,'glass-flag-slot'),<Flag input={input} label={label}/>)
+      changed = true
+    }
+  }
+
+  for (const host of document.querySelectorAll<HTMLElement>(cards)) {
+    if (surfaces.has(host) || host.parentElement?.closest('.bulk-glass-card')) continue
+    host.classList.add('bulk-glass-card')
+    const header = host.id === 'sidebar'
+    const mount = document.createElement('div')
+    mount.className = 'bulk-glass-card-mount'
+    host.prepend(mount)
+    surface(host,mount,<GlassCard aria-hidden="true" data-glass-skip className="bulk-glass-card-surface"
+      material={header?'clear':'tinted'} tint={header?.28:.80} blur={header?8:18}
+      optics={header?chrome:cardLight}/>)
+    changed = true
+  }
+
+  for (const track of document.querySelectorAll<HTMLElement>('[data-mode-track]')) {
+    const selection = track.querySelector<HTMLElement>('[aria-pressed=true]')?.dataset.param ?? null
+    const mounted = surfaces.get(track)
+    if (mounted?.value === selection) continue
+    const child = <GlassLens value={selection}/>
+    if (mounted) Object.assign(mounted,{child,value:selection})
+    else {
+      surface(track,track,child)
+      surfaces.get(track)!.value = selection
+    }
+    changed = true
+  }
+
+  for (const host of document.querySelectorAll<HTMLElement>(buttons)) {
+    if (surfaces.has(host) || host.matches(textActions) || host.closest(mountedControls)) continue
+    const isGrouped = !!host.closest(grouped)
+    if (isGrouped && !host.matches('[aria-pressed=true],.active')) continue
+    if (host.closest('.pantry-filters,[data-mode-track]')) continue
+    host.classList.add('bulk-glass-button')
+    host.dataset.glassHost = ''
+    const emphasized = isGrouped || host.matches('.primary,.shopping-check')
+    surface(host,host,<GlassLayer material="tinted" optics={emphasized?actionLight:softLight}
+      pull={false} disabled={host.matches(':disabled')} />)
+    changed = true
+  }
+
+  const confirm = document.getElementById('confirm-slide')
+  if (confirm && !surfaces.has(confirm)) {
+    surface(confirm,confirm,<GlassSlideToConfirm
+      className="bulk-confirm-slider"
+      fillClassName="bulk-confirm-fill"
+      size="md"
+      hint={false}
+      shimmer={false}
+      onConfirm={()=>document.querySelector<HTMLButtonElement>('#confirm-continue')?.click()}
+    >向右滑动恢复</GlassSlideToConfirm>)
+    changed = true
+  }
+
+  if (changed) portalRoot.render([...surfaces.values()].map(({id,target,child})=>createPortal(child,target,String(id))))
+}
