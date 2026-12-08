@@ -14,17 +14,23 @@
     return '已达目标';
   }
 
-  function home(actual, goal) {
+  function homeContents(actual, goal) {
     const percent = Math.min(1, actual.k / goal.k[0]);
-    return `<a class="home-nutrition-open" href="#summary" aria-label="查看今日营养">
-      <div class="panel-head"><h2>今日营养</h2><span aria-hidden="true">↗</span></div>
+    return `<div class="panel-head"><h2>今日营养</h2><span aria-hidden="true">↗</span></div>
       <div class="home-energy"><div><small>已吃热量</small><strong>${fmt(energy(actual.k))} <small>kcal</small></strong></div>
       <span>${progress(actual.k, goal.k, 'kcal', energy)}</span></div>
       <div class="nutrition-macro-track" aria-hidden="true"><i style="transform:scaleX(${percent})"></i></div>
       <dl class="home-macros">${nutrients.slice(1, 4).map(([id,label]) =>
         `<div><dt>${label}</dt><dd>${fmt(Math.round(actual[id]))} <small>g</small></dd></div>`
-      ).join('')}</dl>
-    </a>`;
+      ).join('')}</dl>`;
+  }
+
+  function home(actual, goal) {
+    return `<a class="home-nutrition-open" href="#summary" aria-label="查看今日营养">${homeContents(actual,goal)}</a>`;
+  }
+
+  function updateHome(element, actual, goal) {
+    element.innerHTML = homeContents(actual, goal);
   }
 
   function render({data, tab, mode, esc, btn, renderMicros}) {
@@ -66,5 +72,5 @@
     </div>`;
   }
 
-  window.BulkNutritionSummary = {home, render};
+  window.BulkNutritionSummary = {home, updateHome, render};
 })();

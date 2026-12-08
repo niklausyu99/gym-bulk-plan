@@ -54,6 +54,11 @@ type LensTuning = {
   slide: {omega:number; zeta:number}
   drag: {omega:number; zeta:number}
   dispersion: number
+  refractionScale?: number
+  maxPixelRatio?: number
+  previewColor?: string
+  settledColor?: string
+  press?: {omega:number; zeta:number}
 }
 /** The click that chooses comes right after the press is let go: this long (ms) without one, and the glass that appeared goes out. */
 const GRACE = 80
@@ -103,6 +108,8 @@ function paintOptions(
   redraw: () => void,
 ) {
   const o = root.getBoundingClientRect()
+  const scaleX = o.width / root.offsetWidth || 1
+  const scaleY = o.height / root.offsetHeight || 1
   let lang: string | undefined
   try {
     lang = Intl.getCanonicalLocales(document.documentElement.lang)[0]
@@ -114,26 +121,28 @@ function paintOptions(
     const st = getComputedStyle(el)
     if (st.display === 'none' || st.visibility === 'hidden') return
     const r = el.getBoundingClientRect()
-    const x = r.left - o.left
-    const y = r.top - o.top
+    const x = (r.left - o.left) / scaleX
+    const y = (r.top - o.top) / scaleY
+    const w = r.width / scaleX
+    const h = r.height / scaleY
     if (el instanceof SVGSVGElement) {
       if (r.width < 1 || r.height < 1) return
-      drawSvg(back, el, through(st.color), x, y, r.width, r.height, redraw)
-      drawSvg(front, el, selectedColor, x, y, r.width, r.height, redraw)
+      drawSvg(back, el, through(st.color), x, y, w, h, redraw)
+      drawSvg(front, el, selectedColor, x, y, w, h, redraw)
       return
     }
     if (st.display !== 'contents' && r.width > 1 && r.height > 1) {
-      const radius = Math.min(parseFloat(st.borderTopLeftRadius) || 0, r.width / 2, r.height / 2)
+      const radius = Math.min(parseFloat(st.borderTopLeftRadius) || 0, w / 2, h / 2)
       if (visible(st.backgroundColor)) {
         back.beginPath()
-        back.roundRect(x, y, r.width, r.height, radius)
+        back.roundRect(x, y, w, h, radius)
         back.fillStyle = st.backgroundColor
         back.fill()
       }
       const bw = parseFloat(st.borderTopWidth) || 0
       if (bw > 0 && st.borderTopStyle !== 'none' && visible(st.borderTopColor)) {
         back.beginPath()
-        back.roundRect(x + bw / 2, y + bw / 2, r.width - bw, r.height - bw, Math.max(0, radius - bw / 2))
+        back.roundRect(x + bw / 2, y + bw / 2, w - bw, h - bw, Math.max(0, radius - bw / 2))
         back.lineWidth = bw
         back.strokeStyle = st.borderTopColor
         back.stroke()
@@ -159,7 +168,9 @@ function paintOptions(
           ctx.textBaseline = 'alphabetic'
           const mt = ctx.measureText(text)
           ctx.fillStyle = color
-          ctx.fillText(text, m.left - o.left, m.top - o.top + (m.height - mt.fontBoundingBoxAscent - mt.fontBoundingBoxDescent) / 2 + mt.fontBoundingBoxAscent)
+          const ascent = mt.fontBoundingBoxAscent ?? mt.actualBoundingBoxAscent
+          const descent = mt.fontBoundingBoxDescent ?? mt.actualBoundingBoxDescent
+          ctx.fillText(text, (m.left - o.left) / scaleX, (m.top - o.top) / scaleY + (m.height / scaleY + ascent - descent) / 2)
         }
       }
     }
@@ -259,10 +270,13 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
       const space = coordinates()
       return [...root.querySelectorAll<HTMLElement>(OPTIONS)].map(el => optionBox(el,space))
     }
+    let optionLayout = options()
+    let rootWidth = root.offsetWidth
+    let rootHeight = root.offsetHeight
     const nearest = (x: number, y: number) => {
       let best: ReturnType<typeof options>[number] | null = null
       let d = Infinity
-      for (const o of options()) {
+      for (const o of optionLayout) {
         const dd = Math.abs(o.x - x) + Math.abs(o.y - y) * 4
         if (dd < d) {
           d = dd
@@ -285,7 +299,7 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
       view.dirty = true
       setTimeout(() => {
         const el = root.querySelector('[data-glass-highlight]')?.parentElement
-        if (!active && el) selectedColor = getComputedStyle(el).color
+        if (!active && el) selectedColor = tuning?.settledColor ?? getComputedStyle(el).color
       }, 400)
     }
     let wasTraveling = false
@@ -308,7 +322,7 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
         }
         let goal: Box = target
         if (dragX !== null) {
-          const all = options()
+          const all = optionLayout
           const near = nearest(dragX, dragY ?? my.x)
           if (near && all.length) {
             const xs = all.map((o) => o.x)
@@ -324,13 +338,14 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
         // The lens stays clear until it is within 6 % of an option's width from its target.
         const traveling = dragX === null && Math.hypot(mx.x - goal.x, my.x - goal.y) > target.w * 0.06
         // A lens that arrives by itself is lit softly as it lands (the engine's rule, above GLOW).
-        if (wasTraveling && !traveling && !pressed && !apart && !leaving) engine.light(view, { brief: true })
+        if (!tuning && wasTraveling && !traveling && !pressed && !apart && !leaving) engine.light(view, { brief: true })
         wasTraveling = traveling
         // Glass apart from the selection stays clear, on its way out too.
         const open = pressed || traveling || apart
-        if (!open || leaving) delete root.dataset.glassTraveling
-        else if ('glassMoving' in root.dataset) root.dataset.glassTraveling = ''
-        const e = stepSpring(press, open ? 1 : 0, SPRINGS.press, dt)
+        const preview = open && !leaving && 'glassMoving' in root.dataset
+        if (preview && !('glassTraveling' in root.dataset)) root.dataset.glassTraveling = ''
+        else if (!preview && 'glassTraveling' in root.dataset) delete root.dataset.glassTraveling
+        const e = stepSpring(press, open ? 1 : 0, tuning?.press ?? SPRINGS.press, dt)
         const g = stepSpring(bud, leaving ? 0 : 1, SPRINGS.press, dt)
         if (leaving && bud.x < 0.02) {
           stop()
@@ -356,7 +371,7 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
         const tall = Math.max(target.h, mh.x)
         const padTop = Math.round(tall * 0.3 + 6)
         const padBottom = Math.round(tall * 1.1 + 8)
-        const {box,sx,sy} = coordinates()
+        const space = tuning ? null : coordinates()
         // The optics follow the lens's own height, so they scale as it changes size.
         const unit = (mh.x / OPTION_UNITS) * s
         const swell = 1 + (tuning?.travelHeight ?? TRAVEL_H) * p
@@ -369,9 +384,10 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
         return {
           left: -padX,
           top: -padTop,
-          width: root.offsetWidth + 2 * padX,
-          height: root.offsetHeight + padTop + padBottom,
+          width: rootWidth + 2 * padX,
+          height: rootHeight + padTop + padBottom,
           unit,
+          maxPixelRatio: tuning?.maxPixelRatio,
           cx: padX + mx.x,
           cy: padTop + my.x,
           hx,
@@ -382,7 +398,7 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
           // within the corner, and the bend keeps the depth it has on a pill.
           bevel: pill ? bevel : Math.min(bevel, (radius / unit) * 1.2),
           band: pill ? undefined : bevel * 0.35,
-          shadow: 0.12 * lerp(0.55, 1, pc),
+          shadow: (tuning ? 0.065 : 0.12) * lerp(0.55, 1, pc),
           shadowSoftness: 34 * OPTICS * lerp(0.6, 1, pc),
           shadowOffset: 22 * OPTICS * lerp(0.5, 1, pc),
           strength: pc,
@@ -393,25 +409,26 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
             paint: (back, front) => {
               back.translate(padX, padTop)
               front.translate(padX, padTop)
-              paintOptions(back, front, root, selectedColor, through, () => {
+              paintOptions(back, front, root, selectedColor, tuning?.previewColor ? () => tuning.previewColor! : through, () => {
                 view.dirty = true
                 engine.wake()
               })
             },
-            refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc),
-            magnify: 0.12 * pc,
+            staticLayers: !!tuning,
+            refract: lerp(6, 37, pc) * OPTICS * lerp(0.06, 1, pc) * (tuning?.refractionScale ?? 1),
+            magnify: 0.12 * pc * (tuning?.refractionScale ?? 1),
             dispersion: (tuning?.dispersion ?? 0.12) * pc,
             blurCenter: lerp(0.35, 4, frost),
             blurEdge: lerp(2.2, 4, frost),
             frost,
           },
           cursorLight: !tuning,
-          pointerLight: true,
+          pointerLight: !tuning,
           // What the lens's rim mirrors while it travels (clear): the page around the options.
-          reflection: {
+          reflection: space ? {
             height: tall,
             paint: (around, reach) => {
-              drawAround(around, document.body, { left: box.left - padX, top: box.top - padTop, width: root.offsetWidth + 2 * padX, height: root.offsetHeight + padTop + padBottom }, reach, {
+              drawAround(around, document.body, { left: space.box.left - padX, top: space.box.top - padTop, width: rootWidth + 2 * padX, height: rootHeight + padTop + padBottom }, reach, {
                 skip: (el) => el === canvas || el.hasAttribute('data-glass-skip'),
                 onStale: () => {
                   view.dirty = true
@@ -419,9 +436,9 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
                 },
               })
             },
-          },
-          screenX: box.left + mx.x * sx,
-          screenY: box.top + my.x * sy,
+          } : undefined,
+          screenX: space ? space.box.left + mx.x * space.sx : 0,
+          screenY: space ? space.box.top + my.x * space.sy : 0,
         }
       },
       // The flat highlight hides only once the lens has drawn its first frame.
@@ -444,7 +461,12 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
       const hl = root.querySelector<HTMLElement>('[data-glass-highlight]')
       const el = hl?.parentElement
       if (!hl || !el) return null
-      const {x,y,w,h} = optionBox(el,coordinates())
+      optionLayout = options()
+      rootWidth = root.offsetWidth
+      rootHeight = root.offsetHeight
+      const box = optionLayout.find(option => option.el === el)
+      if (!box) return null
+      const {x,y,w,h} = box
       if (w < 2 || h < 2) return null
       const c = engine.resolveColor(getComputedStyle(hl).backgroundColor)
       const s = engine.resolveColor(surfaceColorOf(root.parentElement))
@@ -453,7 +475,7 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
       track = [lerp(s[0], t[0], t[3]), lerp(s[1], t[1], t[3]), lerp(s[2], t[2], t[3])]
       color = [lerp(track[0],c[0],c[3]),lerp(track[1],c[1],c[3]),lerp(track[2],c[2],c[3])]
       const st = getComputedStyle(el)
-      if (!active) selectedColor = st.color
+      if (!active) selectedColor = tuning?.settledColor ?? st.color
       // The corners the highlight shows: its own, or its option's when the option clips it.
       let r = cornerOf(hl,w,h)
       if (st.overflowX !== 'visible' || st.overflowY !== 'visible') r = Math.max(r, cornerOf(el,w,h))
@@ -496,6 +518,7 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
     let downX = 0
     let downY = 0
     let moved = false
+    let suppressClickUntil = 0
     const localX = (e: PointerEvent) => { const {box,sx} = coordinates(); return (e.clientX - box.left) / sx }
     // Glass appears under a press held on another option: it grows out of the press, already
     // clear, while the selected highlight fades. Nothing is chosen until the press is let go.
@@ -505,7 +528,7 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
       const x = dragX ?? downX
       const near = nearest(x, downY)
       if (!near) return
-      const xs = options().map((o) => o.x)
+      const xs = optionLayout.map((o) => o.x)
       place({ x: clamp(x, Math.min(...xs), Math.max(...xs)), y: near.y, w: near.w, h: near.h, r: target.r })
       bud.x = bud.v = 0
       press.x = 1
@@ -549,7 +572,8 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
       holdTimer = 0
       pressed = false
       if (moved && dragX !== null && e.type === 'pointerup') {
-        const near = nearest(dragX, dragY ?? my.x)
+        suppressClickUntil = performance.now() + 360
+        const near = nearest(localX(e), dragY ?? my.x)
         if (near && !near.el.querySelector('[data-glass-highlight]')) {
           near.el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }))
           near.el.click()
@@ -568,7 +592,8 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
       byKey = false
       if (e.button !== 0 || finger !== -1 || reduced.matches || !target || !view.visible) return
       const option = e.target instanceof Element ? e.target.closest(OPTIONS) : null
-      if (!option) return
+      if (!option || option.matches(':disabled, [aria-disabled="true"]')) return
+      suppressClickUntil = 0
       clearTimeout(holdTimer)
       clearTimeout(graceTimer)
       // A new press ends glass that was on its way out.
@@ -593,6 +618,14 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
     const onKey = () => {
       byKey = true
     }
+    const onClick = (event: MouseEvent) => {
+      if (!event.isTrusted || event.detail === 0 || performance.now() > suppressClickUntil) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+    }
+    const onContextMenu = (event: MouseEvent) => event.preventDefault()
+    root.addEventListener('contextmenu', onContextMenu)
+    root.addEventListener('click', onClick, true)
     root.addEventListener('pointerdown', onDown)
     root.addEventListener('keydown', onKey, { capture: true })
     const touchAction = root.style.touchAction
@@ -602,7 +635,9 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
     })
     io.observe(root)
     const ro = new ResizeObserver(() => {
-      if (!active) sync(false)
+      view.dirty = true
+      sync(false)
+      engine.wake()
     })
     ro.observe(root)
     engine.add(view)
@@ -612,6 +647,8 @@ export function GlassLens({ value, disabled = false, tuning }: GlassLensProps) {
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       io.disconnect()
       ro.disconnect()
+      root.removeEventListener('contextmenu', onContextMenu)
+      root.removeEventListener('click', onClick, true)
       root.removeEventListener('pointerdown', onDown)
       root.removeEventListener('keydown', onKey, { capture: true })
       removeEventListener('pointermove', onMove)

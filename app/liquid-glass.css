@@ -1067,7 +1067,7 @@ input[type=date][hidden], select[hidden] { display: none !important; }
   border: 1px solid #414b3c;
   border-radius: 999px;
   background: #141713;
-  touch-action: none !important;
+  touch-action: pan-y;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

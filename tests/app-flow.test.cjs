@@ -8,6 +8,27 @@ function boot(initial){const elements=new Map(),handlers={},events={},storage=ne
 
 test('记录与备份页提供私有连接和统一恢复入口',()=>{const app=boot();app.context.location.hash='#settings';app.events.hashchange();const html=app.el('#main').innerHTML;assert(html.includes('私有云端记录'));assert(html.includes('type="password"'));assert(html.includes('bulkplan-private-data'));assert(html.includes('恢复备份'));assert(!/sync-now|sync-local|sync-remote|导出线上版本/.test(html));});
 
+test('首页切换复用同一条轨道和选中标记，并立即更新营养摘要',async()=>{
+ const app=boot(),main=app.el('#main');
+ app.context.location.hash='#home';app.events.hashchange();
+ const original=main.innerHTML,marker={};
+ const option=(param)=>({dataset:{param},setAttribute(k,v){this[k]=v;},prepend(node){node.parentElement=this;}});
+ const gym=option('gym'),rest=option('rest'),result={},summary={};
+ marker.parentElement=gym;
+ let transitions=0;
+ const track={querySelectorAll:()=>[gym,rest],querySelector:()=>marker,style:{setProperty(k,v){this[k]=v;}},dispatchEvent(e){assert.equal(e.type,'bulkplan-mode-change');transitions++;}};
+ main.querySelector=selector=>({'[data-mode-track="day-mode"]':track,'.home-nutrition-open':summary,'.mode-result':result})[selector]||null;
+ await app.click('day-mode','rest');
+ assert.equal(main.innerHTML,original);
+ assert.equal(marker.parentElement,rest);
+ assert.equal(rest['aria-pressed'],'true');
+ assert.equal(track.style['--mode-index'],1);
+ assert.equal(transitions,1);
+ assert.match(result.innerHTML,/2,350–2,450/);
+ assert.match(summary.innerHTML,/2,350 kcal/);
+ assert.equal(Object.values(app.read().plans)[0].gym,false);
+});
+
 test('日期滚轮提交选中日期，浏览过去不会建立空记录',async()=>{
  const app=boot(),C=app.context.BulkCore;
  const today=C.iso(new Date()),past=C.shift(today,-3);

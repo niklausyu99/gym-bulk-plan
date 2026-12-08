@@ -28,6 +28,8 @@ export type GlassLens = {
   height: number
   /** CSS px per design unit (the shading is designed for a 120-unit-tall lens). */
   unit: number
+  /** Optional pixel-density cap for moving surfaces. */
+  maxPixelRatio?: number
   /** Body centre and half size. */
   cx: number
   cy: number
@@ -144,6 +146,8 @@ export type GlassLens = {
      * uploads its whole picture as before.
      */
     part?: boolean
+    /** Keep the same layers while the lens moves. Invalidate with view.dirty when their content changes. */
+    staticLayers?: boolean
   }
   /**
    * What the rim mirrors, while the glass is clear: the page around it (see MIRROR). `paint` draws it into a context
@@ -1522,15 +1526,19 @@ void main() {
   vec2 across = vec2(-dir.y, dir.x) * mirrorShape.z * 0.7;
   bool mirrors = uMirror.x + uMirror.y > 0.0 && into < 1.0;
   float inside = min(uHalf.x, uHalf.y);
-  vec3 seen = vec3(0.0);
-  vec3 under = mirrors ? vec3(0.0) : uSurface;
-  for (int i = 0; i < 3; i++) {
-    float ahead = look * (0.4 + 0.3 * float(i));
-    vec2 at = rimAt + dir * ahead;
-    seen += (around(at, mirrorShape.z) * 0.4 + around(at + across, mirrorShape.z) * 0.3 + around(at - across, mirrorShape.z) * 0.3) * uSeen[i];
-    if (mirrors) {
-      vec2 below = rimAt - dir * min(ahead, inside);
-      under += (around(below, mirrorShape.z) * 0.4 + around(below + across, mirrorShape.z) * 0.3 + around(below - across, mirrorShape.z) * 0.3) * uSeen[i];
+  vec3 seen = uSurface;
+  vec3 under = uSurface;
+  if (uReach > 0.0) {
+    seen = vec3(0.0);
+    if (mirrors) under = vec3(0.0);
+    for (int i = 0; i < 3; i++) {
+      float ahead = look * (0.4 + 0.3 * float(i));
+      vec2 at = rimAt + dir * ahead;
+      seen += (around(at, mirrorShape.z) * 0.4 + around(at + across, mirrorShape.z) * 0.3 + around(at - across, mirrorShape.z) * 0.3) * uSeen[i];
+      if (mirrors) {
+        vec2 below = rimAt - dir * min(ahead, inside);
+        under += (around(below, mirrorShape.z) * 0.4 + around(below + across, mirrorShape.z) * 0.3 + around(below - across, mirrorShape.z) * 0.3) * uSeen[i];
+      }
     }
   }
   vec3 lies = abs(under - uSurface);
@@ -2427,7 +2435,7 @@ function createEngine(): GlassEngine | null {
       st.width = `${m.width}px`
       st.height = `${m.height}px`
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, m.maxPixelRatio ?? 2)
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
     if (v.canvas.width !== devW || v.canvas.height !== devH) {
@@ -2457,7 +2465,7 @@ function createEngine(): GlassEngine | null {
       const sized = p.w === devW && p.h === devH && p.skip === skip
       // (A texture that holds only a part of the picture is painted again once the glass reads past it.)
       const held = holds(p.held, part)
-      fresh = !repaint && sized && held && now - p.at < REPAINT_EVERY
+      fresh = sized && held && (r.staticLayers ? !refresh : !repaint && now - p.at < REPAINT_EVERY)
       if (!fresh) {
         // The page's picture, smaller where the frost never reads it at full size (BACK_SKIP),
         // and fitted to its canvas, so that it covers the glass's canvas exactly as before.

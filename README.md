@@ -12,6 +12,8 @@ Run `npm run build`. This generates the product content and offline resource lis
 
 ## Current status
 
+0.14.10 reuses the dock and Home lens textures during motion. The Home choices update in place and tint the covered labels lime until release.
+
 0.14.9 tunes the dock lens from an iPhone recording, adds a shared sliding selection to each Home choice, and restores the sticky header’s transparency. Food and Blend controls finish their checked or switched animation before the containing view redraws. Text and numeric forms use GlassInput. The resting dock highlight is inset from the bar edge. The pantry and purchase receipt use relative sliders, dates use Date Reel, and meal sides use GlassSelect.
 
 0.13.1 repairs the mobile review findings: daily/history styles stay independent of archived training; the nutrition shortcut floats above navigation and stays visible while scrolling; larger text reflows; field errors remain beside their inputs; redraws preserve focus; common touch targets are enlarged.

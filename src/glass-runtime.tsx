@@ -12,6 +12,9 @@ const dockLens = {
   slide:{omega:20,zeta:.83},
   drag:{omega:65,zeta:.94},
   dispersion:.065,
+  maxPixelRatio:1.5,
+  previewColor:'#affa01',
+  settledColor:'#affa01',
 }
 
 function DockView({ destinations, page }: { destinations: Destination[]; page: string }) {

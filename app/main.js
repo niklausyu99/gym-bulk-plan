@@ -103,10 +103,21 @@ function home(){const p=displayPlan(today()),goal=target(p),actual=actualTotal(p
 function modeTrack(action,label,hint,options,value){
  return `<div class="mode-group"><div class="mode-label"><span>${label}</span><small>${hint}</small></div><div class="mode-segments" data-mode-track="${action}" style="--mode-index:${Number(options[1][0]===value)}" role="group" aria-label="${label}">${options.map(([id,text])=>`<button type="button" data-glass-option data-action="${action}" data-param="${id}" aria-pressed="${id===value}">${id===value?'<span class="mode-lens-marker" data-glass-highlight aria-hidden="true"></span>':''}<span>${text}</span></button>`).join('')}</div></div>`;
 }
+function dietModeResult(p){
+ return `<div><small>热量目标 · ${p.gym?'训练日':'休息日'}</small><strong>${p.gym?'2,450–2,550':'2,350–2,450'} <span>kcal</span></strong></div><div><small>${p.blend?'有 Blend':'无 Blend'} · 建议 ${p.blend?1:2} 份搭配</small><strong>已安排 ${p.sides.length} <span>份搭配</span></strong></div>`;
+}
 function dietModePicker(p){
  const day=modeTrack('day-mode','今日安排','按实际训练选择',[['gym','训练日'],['rest','休息日']],p.gym?'gym':'rest');
  const blend=modeTrack('blend-mode','今日奶昔','按今天食材计算',[['yes','有 Blend'],['no','无 Blend']],p.blend?'yes':'no');
- return `<div class="diet-mode-picker">${day}${blend}<div class="mode-result" aria-live="polite"><div><small>热量目标 · ${p.gym?'训练日':'休息日'}</small><strong>${p.gym?'2,450–2,550':'2,350–2,450'} <span>kcal</span></strong></div><div><small>${p.blend?'有 Blend':'无 Blend'} · 建议 ${p.blend?1:2} 份搭配</small><strong>已安排 ${p.sides.length} <span>份搭配</span></strong></div></div></div>`;}
+ return `<div class="diet-mode-picker">${day}${blend}<div class="mode-result" aria-live="polite">${dietModeResult(p)}</div></div>`;
+}
+function updateHomeMode(action,value,p){
+ const main=$('#main'),track=main.querySelector(`[data-mode-track="${action}"]`);
+ const summary=main.querySelector('.home-nutrition-open'),result=main.querySelector('.mode-result');
+ if(!track||!summary||!result||!UI.selectMode(track,value)){render();return;}
+ result.innerHTML=dietModeResult(p);
+ window.BulkNutritionSummary.updateHome(summary,actualTotal(p),target(p));
+}
 function dailyFoodRow(p,a){if(a.id.startsWith('meal-'))return window.BulkMealView.row({p,a,index:+a.id.slice(5),D,esc,num,btn});return `<div class="meal-row"><label class="meal-eaten"><input type="checkbox" data-eaten="${a.id}" aria-label="${esc(a.name)}已吃" ${p.eaten.includes(a.id)?'checked':''}><span>已吃</span></label><div>${a.id.startsWith('add-')?btn(esc(a.name),'food-edit',a.id.slice(4),'text meal-edit-name','aria-haspopup="dialog"'):btn(esc(a.name),'nutrition-tab','recipe','text meal-edit-name')}<small>约${num(a.k)} kcal · 蛋白${num(a.p)}g${a.servings!=null?` · ${num(a.servings,2)} 份`:''}</small>${a.id==='blend'?`<small>${p.blendAmount===.5?'半杯':'整杯'} · ${btn('调整配方','nutrition-tab','recipe','text')}</small>`:''}</div>${a.id.startsWith('add-')?btn('移除','remove-addon',a.id.slice(4),'text'):''}</div>`;}
 function nutrition(){const date=recordDate(),isToday=date===today(),p=displayPlan(date),all=items(p),tabs=[['today',isToday?'今日搭配':'当天搭配'],['foods','选食物'],['recipe','Blend 配方'],['supplements','补充剂'],['sides','餐盒指南'],['budget','采购预算']];let content='';if(nutritionTab==='today')content=`<section class="panel nutrition-daily-plan">
  <div class="diet-summary"><div><h2>${p.gym?'训练日':'休息日'} · ${p.blend?'有 Blend':'无 Blend'}</h2></div></div>
@@ -240,8 +251,8 @@ if(a==='summary-tab'&&['macros','micros'].includes(p)){summaryTab=p;render();ret
 if(a==='summary-mode'&&['actual','planned'].includes(p)){summaryMode=p;render();return;}
 if(a==='summary-foods'){const date=summaryRecordDate();dietDate=date===today()?'':date;location.hash='#nutrition/foods';return;}
 if(a==='nutrition-tab'){nutritionTab=p;window.history?.replaceState(null,'','#nutrition/'+p);render();return;}
-if(a==='day-mode'){const q=plan(),next=p==='gym';if(q.gym===next)return;q.gym=next;q.gymOverride=true;save();render();document.querySelector(`[data-action="day-mode"][data-param="${p}"]`)?.focus({preventScroll:true});return;}
-if(a==='blend-mode'){const q=plan(),next=p==='yes';if(q.blend===next)return;if(!next&&q.eaten.includes('blend'))return toast('Blend 已记为已吃。先取消已吃，再修改这天的安排。');q.blend=next;M.blendDefaults(q);save();render();document.querySelector(`[data-action="blend-mode"][data-param="${p}"]`)?.focus({preventScroll:true});return;}
+if(a==='day-mode'){const q=plan(),next=p==='gym';if(q.gym===next)return;q.gym=next;q.gymOverride=true;save();updateHomeMode(a,p,q);return;}
+if(a==='blend-mode'){const q=plan(),next=p==='yes';if(q.blend===next)return;if(!next&&q.eaten.includes('blend'))return toast('Blend 已记为已吃。先取消已吃，再修改这天的安排。');q.blend=next;M.blendDefaults(q);save();if(view==='home')updateHomeMode(a,p,q);else render();return;}
 if(a==='blend-reset'){const q=plan();if(q.eaten.includes('blend'))return toast('先取消已喝，再调整食材。');q.blendRecipe=B.defaultRecipe(D.blendIngredients);delete q.blendSnapshot;save();renderRecipeKeepScroll();return;}
 if(a==='blend-yogurt'){const q=plan();if(q.eaten.includes('blend'))return toast('先取消已喝，再调整食材。');q.blendRecipe=q.blendRecipe||B.defaultRecipe(D.blendIngredients);q.blendRecipe.portions.yogurt=Number(p);save();renderRecipeKeepScroll('yogurt');return;}
 if(a==='blend-honey'){const q=plan();if(q.eaten.includes('blend'))return toast('先取消已喝，再调整食材。');q.blendRecipe=q.blendRecipe||B.defaultRecipe(D.blendIngredients);q.blendRecipe.portions.honey=Number(p);save();renderRecipeKeepScroll('honey');return;}
@@ -413,7 +424,7 @@ window.bindBulkPullRefresh($('#main'),$('#pull-refresh'),{
  enabled:()=>refreshPhase!=='working'&&!document.querySelector('dialog[open]')
 });
 window.addEventListener('hashchange',route);window.addEventListener('pageshow',e=>{if(e.persisted&&dietDate){dietDate='';render();}});setInterval(()=>{if(renderedDate!==today()&&document.visibilityState==='visible')render();},1000);route();if(preservedBlendHistory||migratedFoods)save();if(migrated){save();toast('已读取旧版体重记录；可在进度页核对并导出。');}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();else if(renderedDate!==today()){dietDate='';render();}});window.addEventListener('pagehide',()=>save());window.addEventListener('bulkplan-before-update',()=>save());window.BulkPlan={version:'0.14.9',flush:()=>save()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();else if(renderedDate!==today()){dietDate='';render();}});window.addEventListener('pagehide',()=>save());window.addEventListener('bulkplan-before-update',()=>save());window.BulkPlan={version:'0.14.10',flush:()=>save()};
 function downloadSync(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 if(window.BulkSync){
  cloud=window.BulkSync.create({

@@ -114,7 +114,32 @@ function Flag({input,label}: {input: HTMLInputElement; label: string}) {
   return <span ref={ref} className="bulk-glass-flag">{toggle ? <Switch {...props}/> : <Checkbox {...props}/>}</span>
 }
 
-type Surface = {id:number; source:HTMLElement; target:HTMLElement; child:ReactNode; value?:string|null}
+const modeLens = {
+  width:1, height:1,
+  travelWidth:.18, travelHeight:.16,
+  slide:{omega:21,zeta:.83},
+  drag:{omega:62,zeta:.9},
+  press:{omega:26,zeta:.86},
+  dispersion:.025,
+  refractionScale:.45,
+  maxPixelRatio:1.5,
+  previewColor:accent,
+  settledColor:'#070900',
+}
+
+function ModeLens({track}: {track: HTMLElement}) {
+  const selected = () => track.querySelector<HTMLElement>('[aria-pressed=true]')?.dataset.param ?? null
+  const [value,setValue] = useState(selected)
+  useLayoutEffect(() => {
+    const update = () => setValue(selected())
+    track.addEventListener('bulkplan-mode-change',update)
+    update()
+    return () => track.removeEventListener('bulkplan-mode-change',update)
+  },[track])
+  return <GlassLens value={value} tuning={modeLens}/>
+}
+
+type Surface = {id:number; source:HTMLElement; target:HTMLElement; child:ReactNode}
 const surfaces = new Map<HTMLElement,Surface>()
 let portalRoot: ReturnType<typeof createRoot>
 let key = 0
@@ -207,15 +232,8 @@ export function syncGlassControls(webgl: () => boolean) {
   }
 
   for (const track of document.querySelectorAll<HTMLElement>('[data-mode-track]')) {
-    const selection = track.querySelector<HTMLElement>('[aria-pressed=true]')?.dataset.param ?? null
-    const mounted = surfaces.get(track)
-    if (mounted?.value === selection) continue
-    const child = <GlassLens value={selection}/>
-    if (mounted) Object.assign(mounted,{child,value:selection})
-    else {
-      surface(track,track,child)
-      surfaces.get(track)!.value = selection
-    }
+    if (surfaces.has(track)) continue
+    surface(track,track,<ModeLens track={track}/>)
     changed = true
   }
 

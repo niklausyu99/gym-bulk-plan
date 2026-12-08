@@ -32,6 +32,18 @@ function paintRange(input) {
  input.style.setProperty('--range-fill', (Number.isFinite(progress)?progress*100:0)+'%');
 }
 function relativeLevel(value){return value<=0?'见底':value<30?'偏少':value<65?'大约一半':value<90?'还有不少':'充足';}
+function selectMode(track, value){
+ const options=[...track.querySelectorAll('[data-glass-option]')];
+ const next=options.find(option=>option.dataset.param===value);
+ const marker=track.querySelector('[data-glass-highlight]');
+ if(!next||!marker)return false;
+ if(marker.parentElement===next)return true;
+ for(const option of options)option.setAttribute('aria-pressed',String(option===next));
+ next.prepend(marker);
+ track.style.setProperty('--mode-index',options.indexOf(next));
+ track.dispatchEvent(new Event('bulkplan-mode-change'));
+ return true;
+}
 function replaceMain(main, markup){
  const tracks=[...main.querySelectorAll('[data-mode-track]')];
  if(!tracks.length){main.innerHTML=markup;return;}
@@ -41,14 +53,7 @@ function replaceMain(main, markup){
   const incoming=template.content.querySelector(`[data-mode-track="${track.dataset.modeTrack}"]`);
   if(!incoming)continue;
   const selected=incoming.querySelector('[aria-pressed=true]')?.dataset.param;
-  const previous=track.querySelector('[data-glass-highlight]');
-  const options=[...track.querySelectorAll('[data-glass-option]')];
-  const next=options.find(option=>option.dataset.param===selected);
-  if(!next||!previous)continue;
-  for(const option of options)option.setAttribute('aria-pressed',String(option===next));
-  if(previous.parentElement!==next)next.prepend(previous);
-  track.style.setProperty('--mode-index',options.indexOf(next));
-  incoming.replaceWith(track);
+  if(selectMode(track,selected))incoming.replaceWith(track);
  }
  main.replaceChildren(template.content);
 }
@@ -64,5 +69,5 @@ function replaceResults(key,markup){
  window.dispatchEvent(new Event('bulkplan-render'));
  return true;
 }
-window.BulkUI={captureFocus,restoreFocus,error,clearErrors,paintRange,relativeLevel,replaceMain,replaceResults};
+window.BulkUI={captureFocus,restoreFocus,error,clearErrors,paintRange,relativeLevel,selectMode,replaceMain,replaceResults};
 })();
