@@ -75,12 +75,12 @@
    if(p.blendSnapshot!=null&&(!B.validSnapshot(p.blendSnapshot)||p.blendSnapshot.amount!==p.blendAmount))return false;
    const itemIds=[...(p.chickenPortions||[]).map((_,i)=>'chicken-'+i),...(p.blend?['blend']:[]),...p.sides.map((_,i)=>'meal-'+i),...p.addons.map((_,i)=>'add-'+i)];
    if(p.eaten.some(id=>typeof id!=='string'||!itemIds.includes(id))||new Set(p.eaten).size!==p.eaten.length)return false;
-   if(p.addons.some(a=>!a||typeof a.name!=='string'||a.name.length>100||!['k','p','c','f'].every(k=>finite(a[k],0,10000))||(a.fi!=null&&!finite(a.fi,0,300))))return false;
+   if(p.addons.some(a=>!a||typeof a.name!=='string'||a.name.length>100||!['k','p','c','f'].every(k=>finite(a[k],0,10000))||(a.fi!=null&&!finite(a.fi,0,300))||(a.servings!=null&&!finite(a.servings,0.01,100))))return false;
   }
   if(P&&!P.valid(s.pantry))return false;
   if(F&&!F.validPreferences(s.foodPreferences))return false;
   if(s.customFoods!==undefined&&(!s.customFoods||typeof s.customFoods!=='object'||Array.isArray(s.customFoods)
-   ||Object.entries(s.customFoods).some(([id,food])=>!(/^(?:food-[a-f0-9-]{36}|legacy-\d{4}-\d{2}-\d{2}-\d{1,2})$/).test(id)||!validCustomFood(food))))return false;
+   ||Object.entries(s.customFoods).some(([id,food])=>!(/^(?:food-[a-f0-9-]{36}|legacy-\d{4}-\d{2}-\d{2}-\d{1,2})$/).test(id)||!validCustomFood(food)||(food.createdAt!=null&&(!Number.isSafeInteger(food.createdAt)||food.createdAt<0)))))return false;
   return true;
  }
 

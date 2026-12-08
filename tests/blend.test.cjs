@@ -17,14 +17,21 @@ test('逐食材计算完整配方，取消葡萄准确扣除34.5kcal和9.05g碳�
  near(full.k-without.k,34.5);near(full.c-without.c,9.05);near(full.fi-without.fi,.45);
  r.included.push('grapes');assert.deepEqual(B.nutrition(ingredients,r),full);
 });
-test('所有可切换食材各自扣除五项营养，核心食材保持必选',()=>{
+test('所有食材可切换，基础食材可关闭，炼奶10g默认关闭',()=>{
  const full=B.nutrition(ingredients,fresh());
- for(const food of ingredients.filter(i=>i.group!=='core')){
+ for(const food of ingredients.filter(i=>i.defaultIncluded)){
   const r=fresh();r.included=r.included.filter(id=>id!==food.id);
+  assert(B.validRecipe(r),food.id);
   const total=B.nutrition(ingredients,r);
   for(const k of B.KEYS)near(full[k]-total[k],food.per100g[k]*food.grams/100);
  }
- const r=fresh();r.included=r.included.filter(id=>id!=='milk');assert.equal(B.validRecipe(r),false);
+ const r=fresh();assert(!r.included.includes('condensed-milk'));
+ r.included.push('condensed-milk');assert(B.validRecipe(r));
+ const total=B.nutrition(ingredients,r);
+ near(total.k-full.k,32.1);near(total.p-full.p,.791);
+ near(total.c-full.c,5.44);near(total.f-full.f,.87);
+ assert.equal(B.selectedItems(ingredients,r).find(i=>i.id==='condensed-milk').portion,'10 g');
+ r.included=[];assert(B.validRecipe(r));near(B.nutrition(ingredients,r).k,0);
 });
 test('半杯应用到全部五项；酸奶1/2汤匙独立于是否启用',()=>{
  const r=fresh(),full=B.nutrition(ingredients,r),half=B.nutrition(ingredients,r,.5);

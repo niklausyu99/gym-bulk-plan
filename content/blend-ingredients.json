@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-10-29",
+  "updated": "2026-12-08",
   "ingredients": [
     {
       "id": "milk",
@@ -287,6 +287,28 @@
         "label": "USDA SR28 食物估算",
         "url": "https://www.ars.usda.gov/northeast-area/beltsville-md-bhnrc/beltsville-human-nutrition-research-center/methods-and-application-of-food-composition-laboratory/mafcl-site-pages/sr11-sr28/",
         "description": "NDB 19296 · Honey"
+      }
+    },
+    {
+      "id": "condensed-milk",
+      "name": "炼奶",
+      "group": "optional",
+      "grams": 10,
+      "portion": "10 g",
+      "assumption": "按10 g加糖炼奶估算；品牌不同可参考包装。",
+      "defaultIncluded": false,
+      "per100g": {
+        "k": 321,
+        "p": 7.91,
+        "c": 54.4,
+        "f": 8.7,
+        "fi": 0
+      },
+      "source": {
+        "kind": "database",
+        "label": "USDA FoodData Central",
+        "url": "https://fdc.nal.usda.gov/food-details/171275/nutrients",
+        "description": "Milk, canned, condensed, sweetened"
       }
     },
     {

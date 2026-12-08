@@ -40,6 +40,47 @@ test('我的食物可保存、复用份量、编辑并删除，历史摄入独�
  assert.deepEqual(reloaded.read().plans[date].addons.map(a=>a.k),[400,600]);
  const fresh=boot(reloaded.read());await fresh.context.BulkPlan.flush();assert.deepEqual(fresh.read().customFoods,{});
 });
+test('我的食物按添加时间排序，重新编辑不置顶，快捷份量和手填份量可混用',async()=>{
+ const app=boot();app.context.location.hash='#nutrition/foods';app.events.hashchange();
+ const field=(key,value)=>app.handlers.input({target:{dataset:{foodManual:key},value}});
+ const add=async(name,action)=>{
+  await app.click('food-custom-new');field('name',name);field('k','100');
+  await app.click('food-custom-quantity','2');await app.click(action);
+ };
+ await app.click('food-scope','custom');
+ await add('第一份','food-save');await add('第二份','food-custom-save-plan');
+ const initial=app.read();
+ const [first,second]=Object.keys(initial.customFoods);
+ const date=app.context.BulkCore.iso(new Date());
+ assert.equal(initial.plans[date].addons[0].k,200);
+ assert.equal(initial.plans[date].addons[0].servings,2);
+ assert.equal(initial.customFoods[second].k,100);
+ await app.click('food-jump','custom');
+ await app.click('food-custom-edit',first);field('k','120');await app.click('food-save');
+ const html=app.el('#main').innerHTML;
+ assert(html.indexOf('第二份')<html.indexOf('第一份'));
+ assert.equal(app.read().customFoods[first].createdAt,initial.customFoods[first].createdAt);
+ await app.click('food-custom-add',first);await app.click('food-custom-quantity','.5');
+ field('servings','1.25');await app.click('food-save-eaten');
+ assert.equal(app.read().plans[date].addons[1].k,150);
+ assert.equal(app.read().plans[date].addons[1].servings,1.25);
+});
+test('Blend基础食材和炼奶从实际配方入口切换并保留已喝快照',async()=>{
+ const app=boot(),date=app.context.BulkCore.iso(new Date());
+ app.context.location.hash='#nutrition/recipe';app.events.hashchange();
+ const select=(id,checked)=>app.handlers.change({target:{dataset:{blendIngredient:id},checked}});
+ const html=app.el('#main').innerHTML;
+ for(const id of ['milk','banana','whey','condensed-milk'])assert(html.includes(`data-blend-ingredient="${id}"`));
+ assert(html.includes('assets/food-icons-natural/condensed-milk.webp'));
+ await select('milk',false);await select('condensed-milk',true);
+ await app.click('blend-mode','yes');
+ await app.handlers.change({target:{dataset:{eaten:'blend'},checked:true}});
+ const q=app.read().plans[date];
+ assert(!q.blendRecipe.included.includes('milk'));
+ assert(q.blendSnapshot.items.some(i=>i.id==='condensed-milk'&&i.portion==='10 g'));
+ assert(app.context.BulkCore.validateState(app.read()));
+ await select('banana',false);assert(app.read().plans[date].blendRecipe.included.includes('banana'));
+});
 test('旧外食恢复为最近常用份量，旧饮食数据保持原值',async()=>{
  const C=require('../app/core.js'),s=C.emptyState(),date=C.iso(new Date()),before=C.shift(date,-1);
  const meal={name:'面食',k:320,p:18,c:40,f:10,fi:null};
@@ -84,6 +125,15 @@ test('今日饮食清单与食物库分开，直接记录已吃与撤销只影�
 
 test('页面退出和更新保存忽略事件参数，仍写入有效状态',async()=>{const app=boot();await app.click('day-mode','rest');assert.equal(await app.events.pagehide({type:'pagehide'}),true);assert.equal(await app.events['bulkplan-before-update']({type:'bulkplan-before-update'}),true);assert.equal(await app.context.BulkPlan.flush(),true);assert(app.context.BulkCore.validateState(app.read()));});
 
+test('手机悬浮底栏只有图标，并保留可访问名称和当前页标记',()=>{
+ const app=boot();app.context.location.hash='#more';app.events.hashchange();
+ const nav=app.el('#mobile-nav').innerHTML;
+ assert.deepEqual([...nav.matchAll(/aria-label="([^"]+)"/g)].map(match=>match[1]),['今天','饮食','进度','更多']);
+ assert(!/<span|>今天<|>饮食<|>进度<|>更多</.test(nav));
+ const more=nav.match(/<a href="#more"[^>]*>[\s\S]*?<\/a>/)[0];
+ assert.match(more,/aria-current="page"/);
+ assert.equal((more.match(/<rect /g)||[]).length,4);
+});
 test('训练入口与页面下架，旧书签回首页；历史仅显示饮食和体重',async()=>{const app=boot();for(const hash of ['#home','#training','#training/record/incline','#movement','#movement/flat','#progress','#more','#settings','#guide','#history']){app.context.location.hash=hash;app.events.hashchange();const html=app.el('#main').innerHTML;assert(!/href="#(?:training|movement)|data-action="(?:start|resume|session-edit|session-detail|log|plan-add)"|训练草稿|最近28天训练/.test(html),hash);assert(!app.el('#mobile-nav').innerHTML.includes('#training'));assert.equal((app.el('#mobile-nav').innerHTML.match(/<a /g)||[]).length,4);}assert(!app.el('#main').innerHTML.includes('训练记录'));assert(app.el('#main').innerHTML.includes('饮食记录'));await app.click('history-kind','training');assert(!app.el('#main').innerHTML.includes('训练记录'));assert(app.el('#main').innerHTML.includes('饮食记录'));});
 test('下架后保留旧训练、草稿和计时数据，饮食保存与刷新不推进循环',async()=>{const C=require('../app/core.js'),E=require('../app/equipment.js'),s=C.emptyState(),e=E.create({id:'incline'}),date=C.iso(new Date());s.cursor=3;s.restEnds=Date.now()-10000;s.draft={id:'archived-draft',date,day:'push',started:Date.now()-20000,exercises:[e],checks:[false,false,false,false],note:'keep',recovery:'normal'};s.sessions=[{...structuredClone(s.draft),id:'archived-session',finished:Date.now()-15000}];s.events=[{date,phase:'push',sessionId:'archived-session'}];assert(C.validateState(s));const app=boot(s),before=structuredClone(s);await app.click('day-mode','rest');await app.context.BulkPlan.flush();const q=app.read();for(const key of ['draft','sessions','events','cursor','restEnds'])assert.deepEqual(q[key],before[key],key);assert(!app.el('#main').innerHTML.includes('继续这次训练'));assert(C.validateState(q));const reloaded=boot(q);await reloaded.context.BulkPlan.flush();for(const key of ['draft','sessions','events','cursor','restEnds'])assert.deepEqual(reloaded.read()[key],before[key],key);});
 test('当天饮食日型独立于旧训练循环，新一天沿用最近一次日型而不复制已吃',async()=>{const C=require('../app/core.js'),s=C.emptyState(),date=C.iso(new Date());s.cursor=0;s.plans[C.shift(date,-1)]=C.defaultPlan(false);const app=boot(s);assert(app.el('#main').innerHTML.includes('热量目标 · 休息日'));await app.click('day-mode','gym');assert.equal(app.read().plans[date].gym,true);assert.deepEqual(app.read().plans[date].eaten,[]);assert.equal(app.read().cursor,0);});

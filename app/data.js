@@ -6930,6 +6930,28 @@ window.BULK_DATA = {
       }
     },
     {
+      "id": "condensed-milk",
+      "name": "炼奶",
+      "group": "optional",
+      "grams": 10,
+      "portion": "10 g",
+      "assumption": "按10 g加糖炼奶估算；品牌不同可参考包装。",
+      "defaultIncluded": false,
+      "per100g": {
+        "k": 321,
+        "p": 7.91,
+        "c": 54.4,
+        "f": 8.7,
+        "fi": 0
+      },
+      "source": {
+        "kind": "database",
+        "label": "USDA FoodData Central",
+        "url": "https://fdc.nal.usda.gov/food-details/171275/nutrients",
+        "description": "Milk, canned, condensed, sweetened"
+      }
+    },
+    {
       "id": "ice",
       "name": "冰块",
       "group": "optional",
