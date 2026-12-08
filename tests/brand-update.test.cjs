@@ -23,3 +23,15 @@ test('foreground update checks are throttled and tolerate offline failures',asyn
  time+=61000;nav.onLine=false;events.pageshow();assert.equal(checks,2);
  nav.onLine=true;reg.update=async()=>{checks++;throw Error('offline')};events.pageshow();await new Promise(r=>setImmediate(r));assert.equal(checks,3);assert.equal(win.BulkOffline.ready,true);
 });
+
+test('mobile header and the floating dock stay inside the phone breakpoint',()=>{
+ const source=require('node:fs').readFileSync('app/liquid-glass.css','utf8');
+ const mobile=source.indexOf('@media (max-width: 900px)');
+ assert(mobile>0);
+ const phone=source.slice(mobile);
+ assert.match(phone, /--floating-nav-bottom: max\(9px, env\(safe-area-inset-bottom\)\)/);
+ assert.match(phone, /#sidebar \{\s*display: grid/);
+ assert.match(phone, /#mobile-nav \{[\s\S]*?position: fixed/);
+ assert.match(phone, /grid-template-columns: repeat\(3,minmax\(0,1fr\)\)/);
+ assert(!source.slice(0,mobile).includes('.header-menu'));
+});
