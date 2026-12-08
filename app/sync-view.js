@@ -24,15 +24,6 @@ window.BulkSyncView={
   update(sync){
     if(!sync)return;
     const c=sync.config();
-    const labels={synced:'已备份',error:'备份需处理',disconnected:'未连接备份',pending:'等待自动备份',idle:'自动备份已连接'};
-    const label=labels[c.phase]||labels.pending;
-    document.querySelectorAll('[data-sync-indicator]').forEach(el=>{
-      el.textContent=label;
-      el.classList.toggle('is-synced',['synced','idle'].includes(c.phase));
-      el.classList.toggle('is-pending',['pending','disconnected'].includes(c.phase));
-      el.classList.toggle('is-error',c.phase==='error');
-      el.setAttribute('aria-label',label+(c.last?'，上次 '+new Date(c.last).toLocaleString('zh-CN'):''));
-    });
     document.querySelectorAll('[data-sync-status]').forEach(el=>el.textContent=c.status);
     document.querySelectorAll('[data-sync-connection]').forEach(el=>el.textContent=c.connected?'已连接':'未连接');
     document.querySelectorAll('[data-sync-time]').forEach(el=>{

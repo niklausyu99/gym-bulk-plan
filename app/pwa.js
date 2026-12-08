@@ -1,7 +1,7 @@
 (()=>{'use strict';
 let status='检查中',ready=false,registration=null,updating=false,lastUpdateCheck=0,checkingUpdate=false;
-const checkUpdate=async()=>{if(!registration||!navigator.onLine||document.visibilityState==='hidden'||checkingUpdate||Date.now()-lastUpdateCheck<60000)return;checkingUpdate=true;lastUpdateCheck=Date.now();try{await registration.update();if(registration.waiting)showUpdate();}catch{}finally{checkingUpdate=false;}};
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});window.addEventListener('pageshow',()=>checkUpdate());window.addEventListener('online',()=>checkUpdate());
+const checkUpdate=async(force=false)=>{if(!registration||!navigator.onLine||document.visibilityState==='hidden'||checkingUpdate||!force&&Date.now()-lastUpdateCheck<60000)return;checkingUpdate=true;lastUpdateCheck=Date.now();try{await registration.update();if(registration.waiting)showUpdate();}catch{}finally{checkingUpdate=false;}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate();});window.addEventListener('pageshow',()=>checkUpdate());window.addEventListener('bulkplan-check-update',()=>checkUpdate(true));window.addEventListener('online',()=>checkUpdate());
 const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const paint=()=>{document.querySelectorAll('[data-offline-detail]').forEach(el=>el.textContent=status);};
 const announce=()=>{window.BulkOffline={ready,status,standalone};paint();};
