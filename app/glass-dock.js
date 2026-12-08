@@ -43,6 +43,7 @@
       held.links[index].click();
     }
 
+    dock.addEventListener('dragstart', event => event.preventDefault());
     dock.addEventListener('pointerdown', event => {
       if (gesture || event.button !== 0 || modified(event)) return;
       ignoreClick = false;

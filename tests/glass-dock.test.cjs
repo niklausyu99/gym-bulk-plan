@@ -61,6 +61,7 @@ function fixture(t) {
 
 test('press lights the dock, horizontal drag follows the pointer and release activates only the destination', t => {
   const {send, links, dock, styles, opened, tick} = fixture(t);
+  assert(send('dragstart', links[0]).prevented);
   send('pointerdown', links[0]);
   assert(Object.hasOwn(dock.dataset, 'glassHeld'));
   assert.equal(styles.get('--glass-pointer-tab'), '0.000');

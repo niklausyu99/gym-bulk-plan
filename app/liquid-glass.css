@@ -96,6 +96,7 @@
   #mobile-nav {
     --active-tab: 0;
     --lens-scale: 1;
+    --lens-lift: 1;
     --dock-spring: cubic-bezier(.22,.83,.30,1.16);
     position: fixed;
     inset: auto max(12px, env(safe-area-inset-right)) var(--floating-nav-bottom) max(12px, env(safe-area-inset-left));
@@ -118,7 +119,8 @@
   }
 
   #mobile-nav[data-glass-held] {
-    --lens-scale: 1.075;
+    --lens-scale: 1.10;
+    --lens-lift: 1.16;
     transform: translateY(-2px) scale(1.025);
     box-shadow: 0 16px 30px var(--glass-shade), inset 0 1px 0 var(--glass-light), inset 0 -2px 0 var(--glass-shade);
   }
@@ -146,7 +148,7 @@
     box-sizing: border-box;
     transform: translateX(calc(100% * var(--glass-pointer-tab, var(--active-tab))))
       scaleX(calc(var(--lens-scale) + var(--glass-stretch, 0)))
-      scaleY(var(--lens-scale));
+      scaleY(var(--lens-lift));
     transition: transform .27s var(--dock-spring), border-color .18s ease, box-shadow .18s ease, opacity .14s ease;
     pointer-events: none;
   }
@@ -155,7 +157,8 @@
 
   #mobile-nav[data-glass-held]::before {
     border-color: var(--glass-light);
-    box-shadow: inset 0 1px 2px var(--glass-light), inset 0 -2px 3px var(--glass-shade);
+    box-shadow: inset 0 1px 2px var(--glass-light), inset 0 -2px 3px var(--glass-shade),
+      -1px -1px 2px rgb(155 211 255 / 40%), 1px 1px 2px rgb(213 255 154 / 36%);
   }
 
   #mobile-nav[data-glass-dragging]::before {
@@ -181,6 +184,7 @@
   #mobile-nav a {
     position: relative;
     z-index: 1;
+    -webkit-user-drag: none;
     min-height: 50px;
     display: grid;
     place-items: center;
