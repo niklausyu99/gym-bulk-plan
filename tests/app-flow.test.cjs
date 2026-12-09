@@ -49,7 +49,7 @@ test('未连接云端时，刷新按钮和通知只报告本机刷新',async()=>
  const app=boot();
  app.context.location.hash='#settings';app.events.hashchange();
  await app.click('refresh-backup');
- assert.equal(app.el('#toast-message').textContent,'已刷新本机记录。');
+ assert.equal(app.el('#toast-message').textContent,'已刷新本机记录');
  assert(Object.hasOwn(app.el('#toast').dataset,'visible'));
 });
 

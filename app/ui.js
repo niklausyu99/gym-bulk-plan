@@ -69,5 +69,15 @@ function replaceResults(key,markup){
  window.dispatchEvent(new Event('bulkplan-render'));
  return true;
 }
-window.BulkUI={captureFocus,restoreFocus,error,clearErrors,paintRange,relativeLevel,selectMode,replaceMain,replaceResults};
+// Liquid Glass level, Clear (0) to Tinted (100): a per-device appearance setting, not part of the records.
+const GLASS_KEY='bulkplan-glass-level',GLASS_DEFAULT=40;
+function glassLevel(){try{const raw=localStorage.getItem(GLASS_KEY),v=Number(raw);return raw!==null&&Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):GLASS_DEFAULT;}catch{return GLASS_DEFAULT;}}
+function glassText(v){return v<=20?'很清透':v<45?'偏清透':v<=70?'适中':v<90?'偏着色':'着色';}
+function applyGlass(v){document.documentElement?.style?.setProperty('--glass-level',String(v/100));}
+applyGlass(glassLevel());
+globalThis.addEventListener?.('input',e=>{if(e.target.id!=='glass-level')return;const v=Number(e.target.value);applyGlass(v);e.target.setAttribute('aria-valuetext',glassText(v));});
+globalThis.addEventListener?.('change',e=>{if(e.target.id!=='glass-level')return;try{localStorage.setItem(GLASS_KEY,String(Math.round(Number(e.target.value))));}catch{}});
+// Animate content in when the view (page or tab) changes, not on in-place redraws.
+(()=>{const main=globalThis.document?.getElementById?.('main');if(!main||!globalThis.MutationObserver)return;let timer;new MutationObserver(records=>{if(records.every(r=>r.oldValue===main.dataset.view))return;main.dataset.entering='';clearTimeout(timer);timer=setTimeout(()=>delete main.dataset.entering,420);}).observe(main,{attributes:true,attributeOldValue:true,attributeFilter:['data-view']});})();
+window.BulkUI={captureFocus,restoreFocus,error,clearErrors,paintRange,relativeLevel,selectMode,replaceMain,replaceResults,glassLevel,glassText};
 })();

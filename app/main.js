@@ -14,10 +14,11 @@ let renderedDate=today(),foodUndo=null,chickenEdit=null;
 let view='',nutritionTab='today',saveStamp='',docSearch='',historyKind='diet',historyDate='',dietDate='';
 const toast=text=>{
  const el=$('#toast');
- $('#toast-message').textContent=text;
+ $('#toast-message').textContent=String(text).replace(/[。.]$/,'');
  el.dataset.visible='';
  clearTimeout(toast.t);
- toast.t=setTimeout(()=>{delete el.dataset.visible;$('#toast-message').textContent='';},3600);
+ delete el.dataset.leaving;
+ toast.t=setTimeout(()=>{el.dataset.leaving='';toast.t=setTimeout(()=>{delete el.dataset.visible;delete el.dataset.leaving;$('#toast-message').textContent='';},240);},3600);
 };
 let pendingConfirmation=null;
 function confirmAction(message,label='继续',danger=false){
@@ -156,7 +157,14 @@ function setRefreshPhase(phase){
  if(phase!=='working'&&phase!=='idle')refreshReset=setTimeout(()=>setRefreshPhase('idle'),3600);
 }
 function settings(){
+ const glass=UI.glassLevel();
  return header('记录与备份','本机自动保存，联网后自动上传到私有仓库。')+`
+ <section class="panel glass-level-panel">
+  <h2>外观</h2>
+  <label class="field">玻璃效果<input id="glass-level" class="glass-range" type="range" min="0" max="100" step="1" value="${glass}" aria-label="玻璃效果" aria-valuetext="${UI.glassText(glass)}"></label>
+  <div class="glass-level-ends" aria-hidden="true"><span>清透</span><span>着色</span></div>
+  <p class="small">清透更通透；着色更不透明，让内容与控件对比更强。只保存在这台设备。</p>
+ </section>
  <section class="panel">
   <h2>本机记录</h2>
   ${invalidRaw!==null||localStorage.getItem('bulkplan-original-raw')!==null?btn('导出原始记录','export-raw','','secondary'):''}
@@ -424,7 +432,7 @@ window.bindBulkPullRefresh($('#main'),$('#pull-refresh'),{
  enabled:()=>refreshPhase!=='working'&&!document.querySelector('dialog[open]')
 });
 window.addEventListener('hashchange',route);window.addEventListener('pageshow',e=>{if(e.persisted&&dietDate){dietDate='';render();}});setInterval(()=>{if(renderedDate!==today()&&document.visibilityState==='visible')render();},1000);route();if(preservedBlendHistory||migratedFoods)save();if(migrated){save();toast('已读取旧版体重记录；可在进度页核对并导出。');}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();else if(renderedDate!==today()){dietDate='';render();}});window.addEventListener('pagehide',()=>save());window.addEventListener('bulkplan-before-update',()=>save());window.BulkPlan={version:'0.14.10',flush:()=>save()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();else if(renderedDate!==today()){dietDate='';render();}});window.addEventListener('pagehide',()=>save());window.addEventListener('bulkplan-before-update',()=>save());window.BulkPlan={version:'0.15.0',flush:()=>save()};
 function downloadSync(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 if(window.BulkSync){
  cloud=window.BulkSync.create({

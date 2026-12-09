@@ -3,7 +3,14 @@
   --content-radius: 22px;
   --control-radius: 14px;
   --glass-solid: #242424;
+  /* Clear (0) to Tinted (1), set in Settings → Appearance. */
+  --glass-level: .4;
   --glass-tint: rgb(17 19 17 / 58%);
+  --glass-blur: calc(2px + 6px * var(--glass-level));
+  /* The dock: light frosted glass with a dark selected pill. */
+  --dock-fill: rgb(236 240 232 / calc(.04 + .09 * var(--glass-level)));
+  --dock-edge: rgb(255 255 255 / 15%);
+  --dock-icon: rgb(245 246 242 / 94%);
   --glass-lower-tint: rgb(0 0 0 / 17%);
   --glass-edge: rgb(247 255 238 / 15%);
   --glass-light: rgb(247 255 240 / 24%);
@@ -135,13 +142,28 @@
     grid-template-columns: 1fr auto 1fr;
     padding: calc(6px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
     min-height: var(--header-height);
-    border-bottom: 1px solid rgb(235 242 234 / 20%);
-    background: rgb(20 22 20 / 90%);
+    border-bottom: 1px solid transparent;
+    background: rgb(11 14 10 / 92%);
+    transition: transform .38s var(--glass-settle), border-color .2s ease, background-color .2s ease;
+  }
+  /* At the top the header is part of the page. Scrolled, it slides away going down and comes
+     back as glass going up; the status-bar strip stays covered. */
+  :root:not([data-scrolled]) #sidebar {
+    background: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  :root:not([data-scrolled]) #sidebar .bulk-glass-card-surface { opacity: 0; }
+  #sidebar .bulk-glass-card-surface { transition: opacity .2s ease; }
+  :root[data-scrolled] #sidebar { border-bottom-color: rgb(235 242 234 / 10%); }
+  :root[data-header-hidden] #sidebar:not(:focus-within) {
+    transform: translateY(calc(-100% + env(safe-area-inset-top)));
+    border-bottom-color: transparent;
   }
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     #sidebar {
-      background: linear-gradient(180deg, rgb(24 26 24 / 60%), rgb(19 21 19 / 46%));
+      background: rgb(11 14 10 / calc(.38 + .3 * var(--glass-level)));
       -webkit-backdrop-filter: blur(16px) saturate(116%);
       backdrop-filter: blur(16px) saturate(116%);
     }
@@ -157,7 +179,7 @@
     box-shadow: none;
   }
   #sidebar .brand-name { display: none; }
-  #sidebar .brand-symbol { width: 56px; height: 56px; }
+  #sidebar .brand-symbol { width: 46px; height: 46px; }
   #sidebar :is(.brand,.header-menu,.header-settings,.header-quick-menu):focus-visible {
     outline: 1px solid #b7b7bb;
     outline-offset: -5px;
@@ -173,11 +195,11 @@
     border: 0;
     border-radius: 12px;
     background: transparent;
-    color: var(--ink);
+    color: rgb(196 201 193);
   }
   .header-menu { grid-column: 1; justify-self: start; }
   .header-settings { grid-column: 3; justify-self: end; }
-  .header-menu svg, .header-settings svg, .header-quick-menu svg { width: 26px; height: 26px; }
+  .header-menu svg, .header-settings svg, .header-quick-menu svg { width: 24px; height: 24px; }
   .header-menu[aria-current], .header-settings[aria-current] { color: var(--accent); }
 
   #main {
@@ -200,15 +222,15 @@
     inset: auto max(12px, env(safe-area-inset-right)) var(--floating-nav-bottom) max(12px, env(safe-area-inset-left));
     z-index: 30;
     width: auto;
-    max-width: 22rem;
+    max-width: 21rem;
     grid-template-columns: repeat(var(--dock-tabs),minmax(0,1fr));
     margin-inline: auto;
     gap: 0;
-    padding: 13px 8px;
-    background: linear-gradient(154deg, var(--glass-reflection), transparent 62%), var(--glass-solid);
-    border: 1px solid var(--glass-edge);
+    padding: 4px;
+    background: #3a3c39;
+    border: 1px solid var(--dock-edge);
     border-radius: 999px;
-    box-shadow: var(--glass-shadow);
+    box-shadow: 0 6px 16px rgb(0 0 0 / 24%), inset 0 1px 0 rgb(255 255 255 / 12%);
     isolation: isolate;
     touch-action: none !important;
     transform-origin: center bottom;
@@ -227,9 +249,9 @@
 
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     #mobile-nav {
-      background: linear-gradient(155deg, var(--glass-reflection), transparent 27% 68%, var(--glass-lower-tint)), var(--glass-tint);
-      -webkit-backdrop-filter: blur(9px) saturate(119%);
-      backdrop-filter: blur(9px) saturate(119%);
+      background: linear-gradient(155deg, rgb(255 255 255 / 6%), transparent 30% 70%), var(--dock-fill);
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(120%);
+      backdrop-filter: blur(var(--glass-blur)) saturate(120%);
     }
   }
 
@@ -237,36 +259,47 @@
     position: relative;
     z-index: 1;
     -webkit-user-drag: none;
-    min-height: 30px;
+    min-height: 44px;
     display: grid;
     place-items: center;
     padding: 0;
     border-radius: 999px;
-    color: var(--muted);
+    color: var(--dock-icon);
   }
 
   #mobile-nav a::before {
     content: '';
     position: absolute;
-    inset: -10px 0;
+    inset: -4px 0;
   }
   #mobile-nav a[aria-current] { color: var(--accent); }
   .glass-dock-highlight {
     position: absolute;
-    inset: -6px 3%;
+    inset: 0;
     border-radius: 999px;
-    border: 1px solid var(--glass-selected-edge);
-    background: var(--glass-selected);
-    box-shadow: inset 0 1px 0 var(--glass-light);
+    border: 1px solid rgb(255 255 255 / 13%);
+    background: rgb(0 0 0 / 17%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
   }
   #mobile-nav[data-glass-moving] .glass-dock-highlight { opacity: 0; }
-  #mobile-nav[data-glass-traveling] a[aria-current] { color: var(--muted); }
+  #mobile-nav[data-glass-traveling] a[aria-current] { color: var(--dock-icon); }
+  /* Invisible: what the clear lens sees. Inside, the dock's own rendered tone; around it, the
+     page's, so the bubble adds no colour of its own, only its rim, bend and dispersion. */
+  .dock-lens-ground, .dock-lens-ring {
+    position: absolute;
+    z-index: -1;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dock-lens-ground { inset: 1px; background-color: rgb(37 39 37); }
+  .dock-lens-ring { inset: -28px; border: 28px solid rgb(21 23 21); background: transparent; }
   .glass-dock-icon { display: grid; place-items: center; position: relative; }
   #mobile-nav a:focus-visible {
     outline: 1px solid var(--glass-light);
     outline-offset: -2px;
   }
-  #mobile-nav svg { width: 25px; height: 25px; stroke-width: 1.8; filter: drop-shadow(0 1px 2px var(--glass-shade)); }
+  #mobile-nav svg { width: 24px; height: 24px; stroke-width: 1.9; }
   #mobile-nav a svg { transition: transform .30s var(--glass-settle); }
   #mobile-nav a:active svg { transform: scale(.94); }
 
@@ -312,8 +345,8 @@
   }
 
   #app-dock:has(#toast[style*="block"]) { border: 0; }
-  #app-dock #toast, #update-notice { border: 1px solid var(--glass-edge); border-radius: var(--control-radius); }
-  #app-dock #toast { margin-top: 6px; }
+  #update-notice { border: 1px solid var(--glass-edge); border-radius: var(--control-radius); }
+  #app-dock #toast { margin: 6px auto 10px; }
   #details, #confirm-dialog {
     max-width: var(--app-max-width);
     margin-inline: auto;
@@ -338,6 +371,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   #mobile-nav { transform: none; transition: none; }
+  #sidebar { transition: none; }
   #mobile-nav a:active svg, #sidebar .brand:active, .header-menu:active, .header-settings:active, .header-quick-menu:active { transform: none; }
   #details[open], #confirm-dialog[open] { animation: none; }
   .ingredient-main:has(input:active:not(:disabled)) .ingredient-switch::after { scale: none; }
@@ -353,7 +387,7 @@
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   #mobile-nav {
-    background: var(--glass-solid);
+    background: #3a3c39;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     border-color: var(--muted);
@@ -383,7 +417,7 @@
 .home-grid .home-reminder:empty { display: none; }
 .home-grid .home-reminder > * { margin-block: 0; }
 .home-nutrition-card {
-  background: radial-gradient(ellipse at 92% 0%, rgb(175 250 1 / 12%), transparent 72%), var(--paper);
+  background: radial-gradient(ellipse at 92% 0%, rgb(175 250 1 / 6%), transparent 72%), var(--paper);
   border-color: var(--glass-selected-edge);
 }
 .home-nutrition-card .home-nutrition-open strong { font-variant-numeric: tabular-nums; }
@@ -494,7 +528,7 @@
 .pantry-overview {
   color: var(--ink);
   border-color: var(--glass-selected-edge);
-  background: radial-gradient(ellipse at 100% 0%, rgb(175 250 1 / 9%), transparent 75%), var(--paper);
+  background: radial-gradient(ellipse at 100% 0%, rgb(175 250 1 / 5%), transparent 75%), var(--paper);
 }
 .pantry-overview .shopping-row { border-color: var(--surface-edge); }
 .pantry-overview .shopping-row small { color: var(--muted); }
@@ -519,12 +553,23 @@
 
 #app-dock #toast {
   display: block;
-  border: 1px solid var(--glass-selected-edge);
-  border-radius: 16px;
-  color: var(--ink);
-  background: linear-gradient(160deg, var(--surface-light), transparent 72%), #242920;
-  box-shadow: 0 6px 22px rgb(0 0 0 / 36%);
-  line-height: 1.45;
+  position: relative;
+  inset: auto;
+  isolation: isolate;
+  inline-size: fit-content;
+  max-inline-size: min(100%, 22rem);
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 22px;
+  color: #fff;
+  background: transparent;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 45%);
 }
 #app-dock #toast:not([data-visible]) {
   position: absolute;
@@ -537,7 +582,15 @@
   clip-path: inset(50%);
   pointer-events: none;
 }
-#toast[data-visible] { animation: bulk-sheet-enter .20s ease-out; }
+#toast[data-visible] { animation: bulk-toast-enter .42s var(--glass-settle) both; }
+#toast[data-visible][data-leaving] { animation: bulk-toast-leave .24s ease-in both; }
+@keyframes bulk-toast-enter {
+  from { transform: translateY(14px) scale(.92); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes bulk-toast-leave {
+  to { transform: translateY(8px) scale(.96); opacity: 0; }
+}
 
 .restore-sweep {
   position: fixed;
@@ -682,12 +735,17 @@
   pointer-events: none;
 }
 .bulk-glass-card-surface > span[aria-hidden] { box-shadow: none !important; }
+#main .bulk-glass-card-surface {
+  opacity: calc(.3 + .7 * var(--glass-level));
+}
 .bulk-glass-button { isolation: isolate; }
 .bulk-glass-button:not([disabled]):focus-visible {
   outline: none;
   filter: brightness(1.15);
 }
 .bulk-glass-button:is(.primary,.shopping-check) { color: #141a0b; }
+/* Type on glass: dark labels on lime are cut in (light lower edge); light labels float (soft shadow). */
+.bulk-glass-button:not(.primary,.shopping-check,.active,[aria-pressed=true]) { text-shadow: 0 1px 1px rgb(0 0 0 / 30%); }
 
 .glass-native-field {
   position: relative;
@@ -729,9 +787,9 @@ input[data-search-id][hidden], input[data-glass-replaced] { display: none !impor
   width: 100%;
   min-width: 0;
   gap: 8px;
-  border: 1px solid var(--surface-edge);
+  border: 0;
   border-radius: 24px;
-  background: rgb(31 37 31 / 78%);
+  background: transparent;
 }
 .bulk-search-host > span { flex: none; display: inline-flex; align-items: center; }
 .bulk-search-host .bulk-search-input {
@@ -750,15 +808,19 @@ input[data-search-id][hidden], input[data-glass-replaced] { display: none !impor
   font-size: 16px;
 }
 .bulk-search-input::-webkit-search-cancel-button { display: none; }
-.bulk-search-host:focus-within { background-color: rgb(55 60 53 / 80%); }
 .bulk-search-host [data-glass-drop] {
   position: absolute;
-  right: 0;
-  top: 0;
+  right: -1px;
+  top: 50%;
+  transform: translateY(-50%);
   display: grid;
   place-items: center;
-  color: var(--muted);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
 }
+.bulk-search-host [data-glass-drop] > span { display: grid; place-items: center; }
 .bulk-search-host [data-glass-drop][aria-hidden=true] { visibility: hidden; }
 .bulk-search-host [data-glass-drop] svg { width: 18px; height: 18px; }
 
@@ -1072,18 +1134,9 @@ input[type=date][hidden], select[hidden] { display: none !important; }
   -webkit-user-select: none;
   user-select: none;
 }
-.mode-segments[data-mode-track]::before {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  inset: 3px auto 3px 3px;
-  width: calc(50% - 3px);
-  border-radius: 999px;
-  background: var(--accent);
-  transform: translateX(calc(var(--mode-index,0) * 100%));
-  transition: transform .32s var(--glass-settle);
-}
-.mode-segments[data-glass-moving]::before { opacity: 0; }
+/* The selected pill is the lens's own highlight, drawn as the kit's tinted button glass in lime,
+   centred on its option; the lens hides it while it travels. */
+.mode-segments[data-mode-track]::before { content: none; }
 .mode-segments[data-mode-track] button {
   position: relative;
   z-index: 1;
@@ -1097,10 +1150,15 @@ input[type=date][hidden], select[hidden] { display: none !important; }
 .mode-segments[data-mode-track]:not([data-glass-moving]) button[aria-pressed=true] { color: var(--on-accent); }
 .mode-segments[data-mode-track] button:focus-visible { outline: 1px solid var(--muted); outline-offset: -3px; }
 .mode-lens-marker {
-  display: none;
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border-radius: 999px;
   background: var(--accent);
+  pointer-events: none;
 }
+.mode-segments[data-glass-moving] .mode-lens-marker { opacity: 0; }
 .supplement-stack {
   display: grid;
   gap: 18px;
@@ -1181,4 +1239,58 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin
 }
 @media (forced-colors: active) {
   .glass-input-host > input.bulk-form-input:focus-visible { outline: 1px solid Highlight !important; }
+}
+
+/* The system's Reduce Transparency / Increase Contrast overrides the in-app glass level. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --glass-level: 1 !important; }
+  #app-dock #toast { background: var(--glass-solid); }
+}
+
+.glass-level-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-block: 2px 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.food-search-custom { margin-block: 4px 18px; }
+.food-search-custom h3 { margin: 0 0 2px; color: var(--muted); font-size: 14px; font-weight: 650; }
+
+/* Backdrop: a deep near-black ground with soft, still blooms of the brand colours. The cards
+   scroll over them, so the glass has colour to frost and the layers stay apart. */
+@media screen {
+  #main {
+    background-color: #060806;
+    background-image:
+      radial-gradient(58% 34% at 88% 6%, rgb(175 250 1 / 7%), transparent 72%),
+      radial-gradient(75% 40% at 6% 70%, rgb(50 110 40 / 8%), transparent 72%),
+      linear-gradient(180deg, #080a07, #050605);
+  }
+  /* Cards: a lighter, neutral frosted layer with a lit top edge, clearly in front. */
+  #main :is(.panel, .app-link, .chapter) {
+    background-color: rgb(255 255 255 / calc(.03 + .06 * var(--glass-level)));
+    border-color: rgb(255 255 255 / 9%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 4px 14px rgb(0 0 0 / 22%);
+    -webkit-backdrop-filter: blur(12px) saturate(115%);
+    backdrop-filter: blur(12px) saturate(115%);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  #main { background-image: none; }
+  #main :is(.panel, .app-link, .chapter) {
+    background-color: #1a1d19;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* A tab or page change lifts the new content in. */
+@keyframes bulk-page-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+#main[data-entering] > * { animation: bulk-page-enter .34s var(--glass-settle) both; }
+@media (prefers-reduced-motion: reduce) {
+  #main[data-entering] > * { animation: none; }
 }

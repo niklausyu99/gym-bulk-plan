@@ -7,11 +7,12 @@ import { RangeSlider } from './liquid-glass/controls/RangeSlider'
 type Destination = { page: string; label: string; icon: string }
 
 const dockLens = {
-  width:.94, height:1.4,
-  travelWidth:.60, travelHeight:.45,
+  // The settled pill fills the tab; held or travelling, the glass grows past the dock.
+  width:1, height:1,
+  travelWidth:.45, travelHeight:.60,
   slide:{omega:20,zeta:.83},
   drag:{omega:65,zeta:.94},
-  dispersion:.065,
+  dispersion:.32,
   maxPixelRatio:1.5,
   previewColor:'#affa01',
   settledColor:'#affa01',
@@ -21,6 +22,9 @@ function DockView({ destinations, page }: { destinations: Destination[]; page: s
   // Keep native navigation and let the upstream lens handle its own pointer gestures.
   const value = destinations.some(item => item.page === page) ? page : ''
   return <>
+    {/* Invisible: what the clear lens sees through itself, matching the dock's lit glass. */}
+    <span className="dock-lens-ground" aria-hidden="true" />
+    <span className="dock-lens-ring" aria-hidden="true" />
     <GlassLens value={value} disabled={!value} tuning={dockLens} />
     {destinations.map(({page, label, icon}, index) => (
       <a key={page} href={page} draggable={false}

@@ -12,9 +12,13 @@ import { DateField, SelectField } from './glass-fields'
 
 const accent = '#affa01'
 const softLight: GlassOptics = {light:.32,rim:.35,fresnel:0,reflection:.25,caustic:0,mirror:0,cursorLight:false,shadow:0}
-const cardLight: GlassOptics = {...softLight,light:0,rim:0,inner:0,reflection:0}
-const chrome: GlassOptics = {...softLight,refraction:.38,dispersion:.015,borderAlpha:0,outlineAlpha:0,tintColor:'#252528'}
-const actionLight: GlassOptics = {...softLight,light:.68,rim:.57,rimWidth:.42,fresnel:.12,reflection:.47}
+const cardLight: GlassOptics = {light:.5,rim:.42,rimWidth:.8,inner:.55,reflection:.3,fresnel:.2,caustic:0,mirror:0,cursorLight:false,shadow:0}
+// Buttons: the kit's button glass, its rim and glow eased so dark glass does not read as an outline.
+const buttonGlass: GlassOptics = {light:.8,rim:.45,rimWidth:.75,fresnel:.3,caustic:.5,reflection:.75,inner:.9}
+const chrome: GlassOptics = {...softLight,refraction:.38,dispersion:.015,borderAlpha:0,outlineAlpha:0,tintColor:'#0b0e0a'}
+// Search: the kit's clear field glass, near-black like its dark demo.
+const searchGlass: GlassOptics = {tintColor:'#0a0b0a',dark:{tintColor:'#0a0b0a',tint:.74}}
+const noticeGlass: GlassOptics = {refraction:1,dispersion:.06,borderAlpha:.32,dark:{tintColor:'#121411',tint:.5,borderAlpha:.32}}
 const searchIds = ['pantry-search', 'food-library-search', 'doc-search']
 const grouped = '.pantry-section-tabs,.food-scope,.history-controls,.nutrition-summary-mode,.nutrition-summary-tabs'
 const textActions = '.text,.shopping-secondary,.row-link,.stock-settings-trigger,.meal-edit-name'
@@ -44,7 +48,7 @@ function FieldSearch({input}: {input: HTMLInputElement}) {
       inputMode="search" autoComplete="off" spellCheck={false} placeholder={input.placeholder}
       aria-label={input.getAttribute('aria-label') || '搜索饮食手册'} start={searchIcon}
       className="bulk-search-host w-full" inputClassName="bulk-search-input"
-      clearLabel="清除搜索" material="tinted" optics={softLight} shake={false}
+      clearLabel="清除搜索" material="clear" tint={.74} blur={3.5} optics={searchGlass} shake={false}
       onValueChange={(_, details) => {
         if (details.reason !== 'clear-press') return
         queueMicrotask(() => ref.current?.querySelector('input')?.dispatchEvent(new Event('input',{bubbles:true})))
@@ -83,7 +87,7 @@ function FormInput({source}: {source: HTMLInputElement}) {
       defaultValue={source.value}
       inputClassName={`bulk-form-input ${source.className}`}
       className="glass-input-host w-full" material="clear" size="lg" tint={.70} blur={4}
-      optics={{...softLight,tintColor:'#222822',borderColor:'#b3bfb2',borderAlpha:.19,borderWidth:1,outlineAlpha:0,refraction:.32}}
+      optics={{tintColor:'#1a1d19',borderColor:'#b3bfb2',borderAlpha:.19,borderWidth:1,outlineAlpha:0,refraction:.32}}
       clearable={false}/>
   </div>
 }
@@ -116,12 +120,13 @@ function Flag({input,label}: {input: HTMLInputElement; label: string}) {
 
 const modeLens = {
   width:1, height:1,
-  travelWidth:.18, travelHeight:.16,
+  // Taller than the track while held or travelling, so the glass lifts out of it.
+  travelWidth:.18, travelHeight:.62,
   slide:{omega:21,zeta:.83},
   drag:{omega:62,zeta:.9},
   press:{omega:26,zeta:.86},
-  dispersion:.025,
-  refractionScale:.45,
+  dispersion:.32,
+  refractionScale:.58,
   maxPixelRatio:1.5,
   previewColor:accent,
   settledColor:'#070900',
@@ -204,7 +209,7 @@ export function syncGlassControls(webgl: () => boolean) {
     host.dataset.glassHost = ''
     field.replaceWith(host)
     host.append(field)
-    surface(field,host,<GlassLayer material="tinted" optics={softLight} swell={false} pull={false}/>)
+    surface(field,host,<GlassLayer material="tinted" swell={false} pull={false}/>)
     changed = true
   }
 
@@ -222,12 +227,21 @@ export function syncGlassControls(webgl: () => boolean) {
     if (surfaces.has(host) || host.parentElement?.closest('.bulk-glass-card')) continue
     host.classList.add('bulk-glass-card')
     const header = host.id === 'sidebar'
+    const notice = host.id === 'toast'
     const mount = document.createElement('div')
     mount.className = 'bulk-glass-card-mount'
     host.prepend(mount)
     surface(host,mount,<GlassCard aria-hidden="true" data-glass-skip className="bulk-glass-card-surface"
-      material={header?'clear':'tinted'} tint={header?.28:.80} blur={header?8:18}
-      optics={header?chrome:cardLight}/>)
+      material={header||notice?'clear':'tinted'} tint={header?.4:notice?.5:.80} blur={header?8:notice?1.5:18}
+      optics={header?chrome:notice?noticeGlass:cardLight}/>)
+    changed = true
+  }
+
+  // The selected pill: the kit's tinted button glass (as its Subscribe button), in the pill's lime.
+  for (const marker of document.querySelectorAll<HTMLElement>('[data-mode-track] .mode-lens-marker')) {
+    if (surfaces.has(marker)) continue
+    marker.dataset.glassHost = ''
+    surface(marker,marker,<GlassLayer material="tinted" pull={false} swell={false}/>)
     changed = true
   }
 
@@ -245,8 +259,7 @@ export function syncGlassControls(webgl: () => boolean) {
     host.classList.add('bulk-glass-button')
     host.dataset.glassHost = ''
     const emphasized = isGrouped || host.matches('.primary,.shopping-check')
-    surface(host,host,<GlassLayer material="tinted" optics={emphasized?actionLight:softLight}
-      pull={false} disabled={host.matches(':disabled')} />)
+    surface(host,host,<GlassLayer material="tinted" optics={emphasized?undefined:buttonGlass} pull={false} disabled={host.matches(':disabled')} />)
     changed = true
   }
 

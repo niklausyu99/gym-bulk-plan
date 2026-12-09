@@ -12,6 +12,8 @@ Run `npm run build`. This generates the product content and offline resource lis
 
 ## Current status
 
+0.15.0 adds Settings → Appearance → Glass effect, a per-device Clear-to-Tinted slider (default leans clear) for cards, dock, header and notices. The ground is a near-black backdrop with still, soft brand-colour blooms; cards are a lighter frosted layer in front of it. The dock follows a light frosted bar whose selected pill is a slightly deeper overlapping sheet of glass, and the held or travelling lens on the dock and Home choices grows past its track. The header is part of the page at the top, slides away when scrolling down and returns as glass when scrolling up. Notices are a centred capsule of clear, slightly dark glass that refracts the page behind it, without a closing full stop, and rise in and fade out; the held lenses show stronger colour dispersion; page changes lift the new content in. Food search also covers My Foods, and a search in Usual or More lists matching saved foods first.
+
 0.14.10 reuses the dock and Home lens textures during motion. The Home choices update in place and tint the covered labels lime until release.
 
 0.14.9 tunes the dock lens from an iPhone recording, adds a shared sliding selection to each Home choice, and restores the sticky header’s transparency. Food and Blend controls finish their checked or switched animation before the containing view redraws. Text and numeric forms use GlassInput. The resting dock highlight is inset from the bar edge. The pantry and purchase receipt use relative sliders, dates use Date Reel, and meal sides use GlassSelect.

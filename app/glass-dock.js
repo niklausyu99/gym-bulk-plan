@@ -67,6 +67,30 @@
 
   return function bind(dock, scroller) {
     if (scroller) bindScroll(dock, scroller);
+    // The header is part of the page at the top. Scrolling down slides it away; scrolling
+    // back up brings it back as glass over the content (data-scrolled / data-header-hidden).
+    const page = globalThis.document?.documentElement;
+    if (scroller && page?.toggleAttribute) {
+      const header = globalThis.document.getElementById?.('sidebar');
+      let last = scroller.scrollTop, travel = 0, hidden = false;
+      const mark = () => {
+        const current = Math.max(0, scroller.scrollTop);
+        const delta = current - last;
+        last = current;
+        const tall = header?.offsetHeight || 70;
+        page.toggleAttribute('data-scrolled', current > 4);
+        // Keep the header while the keyboard or a focused header control needs it.
+        if (current <= tall || header?.contains(globalThis.document.activeElement)) travel = 0, hidden = false;
+        else {
+          travel = Math.sign(delta) === Math.sign(travel) ? travel + delta : delta;
+          if (travel > 12) hidden = true;
+          else if (travel < -10) hidden = false;
+        }
+        page.toggleAttribute('data-header-hidden', hidden);
+      };
+      scroller.addEventListener('scroll', mark, {passive: true});
+      mark();
+    }
 
     let tap, heldTouch;
     const prevent = event => event.preventDefault();
