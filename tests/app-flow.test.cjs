@@ -109,6 +109,27 @@ test('更多选择和搭配入口实际可用，不会自动添加摄入或回�
 
 test('补充剂从饮食进入、部分记录、取消、历史修改均使用实际日期和有效状态',async()=>{const C=require('../app/core.js'),app=boot(),date=C.iso(new Date()),past=C.shift(date,-1);await app.click('supplement-open',date);assert(app.el('#main').innerHTML.includes('每日补充剂'));assert(app.el('#main').innerHTML.includes('已服用 0 / 5 项'));await app.click('supplement-count',date+'|omega3|1');assert.equal(app.read().plans[date].supplements.omega3.count,1);await app.click('supplement-count',date+'|omega3|2');assert.equal(app.read().plans[date].supplements.omega3.count,2);await app.click('supplement-count',date+'|multi|1');assert(C.validateState(app.read()));await app.click('supplement-open',past);assert(app.el('#main').innerHTML.includes('已服用 0 / 5 项'));await app.click('supplement-count',past+'|magnesium|1');assert.equal(app.read().plans[past].supplements.magnesium.snapshot.perUnit.magnesium,100);assert.equal(app.read().plans[date].supplements.omega3.count,2);await app.click('supplement-count',past+'|magnesium|0');assert.equal(app.read().plans[past].supplements,undefined);await app.click('history-diet',date);assert(app.el('#dialog-content').innerHTML.includes('NOW Ultra Omega-3'));assert(app.el('#dialog-content').innerHTML.includes('查看与调整补充剂'));assert(C.validateState(app.read()));});
 test('饮食清单点名称编辑：原位更新、保留已吃和其他食物；取消无副作用；外食可修改',async()=>{const C=require('../app/core.js'),F=require('../app/foods.js'),date=C.iso(new Date()),s=C.emptyState();s.plans[date]={...C.defaultPlan(),addons:[F.serving('rice',{amount:237}),{name:'蒸鱼饭',k:400,p:25,c:50,f:10,fi:null}],eaten:['add-0','add-1']};const app=boot(s);app.context.location.hash='#nutrition';app.events.hashchange();assert(app.el('#main').innerHTML.includes('data-action="food-edit" data-param="0"'));await app.click('food-edit','0');assert(app.el('#dialog-content').innerHTML.includes('value="237"'));app.handlers.input({target:{dataset:{foodField:'amount'},value:'300'}});await app.click('food-save');let q=app.read().plans[date];assert.equal(q.addons.length,2);assert.equal(q.addons[0].k,390);assert.deepEqual(q.eaten,['add-0','add-1']);assert.equal(q.addons[1].k,400);const before=JSON.stringify(app.read());await app.click('food-edit','0');app.handlers.input({target:{dataset:{foodField:'amount'},value:'400'}});await app.click('food-cancel');assert.equal(JSON.stringify(app.read()),before);await app.click('food-edit','1');app.handlers.input({target:{dataset:{foodManual:'k'},value:'450'}});await app.click('food-save');q=app.read().plans[date];assert.equal(q.addons[1].k,450);assert.deepEqual(q.eaten,['add-0','add-1']);assert(C.validateState(app.read()));});
+test('旧自定义记录可原位修改小数份量，已吃状态和单份营养可继续复用',async()=>{
+ const C=require('../app/core.js'),date=C.iso(new Date()),s=C.emptyState();
+ s.plans[date]={...C.defaultPlan(),addons:[{name:'自制便当',k:900,p:45,c:90,f:30,fi:9,servings:1.5},{name:'外食',k:320,p:18,c:40,f:10,fi:null}],eaten:['add-0']};
+ const app=boot(s),field=(value)=>app.handlers.input({target:{dataset:{foodManual:'servings'},value}});
+ app.context.location.hash='#nutrition';app.events.hashchange();
+ await app.click('food-edit','0');
+ assert.match(app.el('#dialog-content').innerHTML,/data-food-manual="servings"[^>]*value="1.5"/);
+ assert.match(app.el('#dialog-content').innerHTML,/data-food-manual="k"[^>]*value="600"/);
+ field('0');await app.click('food-save');
+ assert(app.el('#details').open);
+ assert.deepEqual(app.read().plans[date].addons,s.plans[date].addons);
+ await app.click('food-custom-quantity','2');await app.click('food-save');
+ assert.deepEqual(app.read().plans[date].addons[0],{name:'自制便当',k:1200,p:60,c:120,f:40,fi:12,servings:2});
+ assert.deepEqual(app.read().plans[date].eaten,['add-0']);
+ await app.click('food-edit','0');field('0.5');await app.click('food-save');
+ assert.equal(app.read().plans[date].addons[0].k,300);
+ await app.click('food-edit','1');field('2.5');await app.click('food-save');
+ assert.deepEqual(app.read().plans[date].addons[1],{name:'外食',k:800,p:45,c:100,f:25,fi:null,servings:2.5});
+ assert.deepEqual(app.read().plans[date].eaten,['add-0']);
+ assert(C.validateState(app.read()));
+});
 test('我的食物可保存、复用份量、编辑并删除，历史摄入独立保存',async()=>{
  const app=boot();app.context.location.hash='#nutrition/foods';app.events.hashchange();
  const field=(key,value)=>app.handlers.input({target:{dataset:{foodManual:key},value}});
@@ -124,12 +145,16 @@ test('我的食物可保存、复用份量、编辑并删除，历史摄入独�
  assert.deepEqual(reloaded.read().plans[date].eaten,['add-1']);
  assert.equal(reloaded.read().plans[date].addons[1].k,600);
  assert.equal(reloaded.read().plans[date].addons[1].fi,null);
- await reloaded.click('food-custom-edit',id);change('k','420');await reloaded.click('food-save');
+ await reloaded.click('food-custom-edit',id);change('k','420');change('servings','2.5');await reloaded.click('food-save');
  assert.equal(reloaded.read().customFoods[id].k,420);
- const remove=reloaded.click('food-custom-remove',id);reloaded.el('#confirm-continue').listeners.click();await remove;
- assert.deepEqual(reloaded.read().customFoods,{});
- assert.deepEqual(reloaded.read().plans[date].addons.map(a=>a.k),[400,600]);
- const fresh=boot(reloaded.read());await fresh.context.BulkPlan.flush();assert.deepEqual(fresh.read().customFoods,{});
+ const fresh=boot(reloaded.read());fresh.context.location.hash='#nutrition/foods';fresh.events.hashchange();
+ await fresh.click('food-custom-add',id);
+ assert.match(fresh.el('#dialog-content').innerHTML,/data-food-manual="servings"[^>]*value="2.5"/);
+ await fresh.click('food-save');
+ const remove=fresh.click('food-custom-remove',id);fresh.el('#confirm-continue').listeners.click();await remove;
+ assert.deepEqual(fresh.read().customFoods,{});
+ assert.deepEqual(fresh.read().plans[date].addons.map(a=>a.k),[400,600,1050]);
+ assert.deepEqual(fresh.read().plans[date].eaten,['add-1']);
 });
 test('我的食物按添加时间排序，重新编辑不置顶，快捷份量和手填份量可混用',async()=>{
  const app=boot();app.context.location.hash='#nutrition/foods';app.events.hashchange();
@@ -251,6 +276,19 @@ test('今日营养进入主导航，首页摘要与历史营养使用正确日�
  assert.equal(app.context.location.hash,'#nutrition/foods');
  assert(html().includes(past));
  assert(!app.storage.has('bulkplan-v2'));
+});
+
+test('营养页按已吃和计划分别标记超标，等于上限仍为达标',async()=>{
+ const C=require('../app/core.js'),date=C.iso(new Date()),s=C.emptyState();
+ s.plans[date]={...C.defaultPlan(),sides:[],independentMeals:true,chickenPortions:[],addons:[
+  {name:'已吃的食物',k:2550,p:111,c:320,f:65,fi:25},
+  {name:'计划加餐',k:500,p:0,c:50,f:16,fi:null}
+ ],eaten:['add-0']};
+ const app=boot(s),above=()=>[...app.el('#main').innerHTML.matchAll(/class="nutrition-macro-item above" data-nutrient="([^"]+)"/g)].map(match=>match[1]);
+ app.context.location.hash='#summary';app.events.hashchange();
+ assert.deepEqual(above(),['p']);
+ await app.click('summary-mode','planned');
+ assert.deepEqual(above(),['k','p','c','f']);
 });
 
 test('训练入口与页面下架，旧书签回首页；历史仅显示饮食和体重',async()=>{const app=boot();for(const hash of ['#home','#training','#training/record/incline','#movement','#movement/flat','#progress','#more','#settings','#guide','#history']){app.context.location.hash=hash;app.events.hashchange();const html=app.el('#main').innerHTML;assert(!/href="#(?:training|movement)|data-action="(?:start|resume|session-edit|session-detail|log|plan-add)"|训练草稿|最近28天训练/.test(html),hash);assert(!app.el('#mobile-nav').innerHTML.includes('#training'));assert.equal((app.el('#mobile-nav').innerHTML.match(/<a /g)||[]).length,5);}assert(!app.el('#main').innerHTML.includes('训练记录'));assert(app.el('#main').innerHTML.includes('饮食记录'));await app.click('history-kind','training');assert(!app.el('#main').innerHTML.includes('训练记录'));assert(app.el('#main').innerHTML.includes('饮食记录'));});

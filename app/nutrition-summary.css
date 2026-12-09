@@ -54,6 +54,8 @@
 .nutrition-macro-track { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
 .nutrition-macro-item .nutrition-macro-track { margin: 8px 0; }
 .nutrition-macro-track i { display: block; height: 100%; transform-origin: left; border-radius: inherit; background: var(--accent); }
+.nutrition-macro-item.above .nutrition-macro-track i { background: #e6c174; }
+.nutrition-macro-item.above .nutrition-macro-foot b { color: #e6c174; }
 .nutrition-advice { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
 .nutrition-advice summary { min-height: 44px; align-content: center; cursor: pointer; font-weight: 650; }
 .nutrition-advice ul { margin: 4px 0 16px; padding-inline-start: 20px; }

@@ -1176,6 +1176,35 @@ input[type=date][hidden], select[hidden] { display: none !important; }
 .mode-segments[data-glass-moving] .mode-lens-marker { opacity: 0; }
 /* While the lens is away the pill is always shown, so a fade the lens left can never hide it. */
 .mode-segments:not([data-glass-moving]) .mode-lens-marker { opacity: 1 !important; }
+
+.food-scope[data-mode-track] {
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.food-scope[data-mode-track] > .btn {
+  position: relative;
+  z-index: 1;
+  min-height: 44px;
+  font-size: clamp(10px,3.1vw,13px);
+  padding-inline: 2px;
+  gap: 3px;
+}
+.food-scope[data-mode-track]:not([data-glass-moving]) > .btn[aria-pressed=true] { color: var(--on-accent); }
+.food-scope .mode-lens-marker { border-radius: 10px; }
+.food-scope[data-glass-moving] .mode-lens-marker { opacity: 0; }
+.food-scope:not([data-glass-moving]) .mode-lens-marker { opacity: 1 !important; }
+.food-scope-content { position: relative; isolation: isolate; }
+.food-scope-content > :first-child { position: relative; z-index: 1; }
+.food-scope-content > [data-food-scope-exiting] {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
 .supplement-stack {
   display: grid;
   gap: 18px;

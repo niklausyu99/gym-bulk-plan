@@ -76,7 +76,7 @@ function replaceMain(main, markup){
  template.innerHTML=markup;
  for(const track of main.querySelectorAll('[data-mode-track]')){
   const incoming=template.content.querySelector(`[data-mode-track="${track.dataset.modeTrack}"]`);
-  if(!incoming)continue;
+  if(!incoming||incoming.textContent!==track.textContent)continue;
   const selected=incoming.querySelector('[aria-pressed=true]')?.dataset.param;
   if(selectMode(track,selected))incoming.replaceWith(track);
  }

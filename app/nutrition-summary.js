@@ -55,7 +55,7 @@
          const range = data.goal[id];
          const round = id === 'k' ? energy : Math.round;
          const unknown = id === 'fi' && total.unknownFibre;
-         return `<article class="nutrition-macro-item" data-nutrient="${id}">
+         return `<article class="nutrition-macro-item${total[id] > range[1] ? ' above' : ''}" data-nutrient="${id}">
            <div class="nutrition-macro-heading"><strong>${label}</strong><span>${unknown?'≥ ':''}约 ${fmt(round(total[id]))} <small>${unit}</small></span></div>
            <div class="nutrition-macro-track" aria-hidden="true"><i style="transform:scaleX(${Math.min(1,total[id]/range[0])})"></i></div>
            <div class="nutrition-macro-foot"><span>目标 ${fmt(range[0])}–${fmt(range[1])} ${unit}</span><b>${progress(total[id],range,unit,round)}</b></div>

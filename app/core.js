@@ -80,7 +80,7 @@
   if(P&&!P.valid(s.pantry))return false;
   if(F&&!F.validPreferences(s.foodPreferences))return false;
   if(s.customFoods!==undefined&&(!s.customFoods||typeof s.customFoods!=='object'||Array.isArray(s.customFoods)
-   ||Object.entries(s.customFoods).some(([id,food])=>!(/^(?:food-[a-f0-9-]{36}|legacy-\d{4}-\d{2}-\d{2}-\d{1,2})$/).test(id)||!validCustomFood(food)||(food.createdAt!=null&&(!Number.isSafeInteger(food.createdAt)||food.createdAt<0)))))return false;
+   ||Object.entries(s.customFoods).some(([id,food])=>!(/^(?:food-[a-f0-9-]{36}|legacy-\d{4}-\d{2}-\d{2}-\d{1,2})$/).test(id)||!validCustomFood(food)||(food.createdAt!=null&&(!Number.isSafeInteger(food.createdAt)||food.createdAt<0))||(food.defaultServings!=null&&!finite(food.defaultServings,0.01,100)))))return false;
   return true;
  }
 
