@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode, type HTMLAttributes } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { GlassLens } from './liquid-glass/glass-lens'
 import { GlassCard } from './liquid-glass/glass-card'
@@ -276,5 +276,7 @@ export function syncGlassControls(webgl: () => boolean) {
     changed = true
   }
 
-  if (changed) portalRoot.render([...surfaces.values()].map(({id,target,child})=>createPortal(child,target,String(id))))
+  // Mount in the same task as the redraw, before the browser paints: otherwise the page shows
+  // one frame of its plain controls (native search, select, range) after every redraw.
+  if (changed) flushSync(() => portalRoot.render([...surfaces.values()].map(({id,target,child})=>createPortal(child,target,String(id)))))
 }

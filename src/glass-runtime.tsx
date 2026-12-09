@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { GlassLens } from './liquid-glass/glass-lens'
 import { syncGlassControls } from './glass-controls'
 import { RangeSlider } from './liquid-glass/controls/RangeSlider'
@@ -200,9 +201,10 @@ function mountSliders() {
     anchor.insertAdjacentElement('afterend', host)
     const slider: SliderMount = {root:createRoot(host), pointer:null, start:input.value, released:0}
     sliders.set(input, slider)
-    slider.root.render(
+    // Before paint, as the other controls (see syncGlassControls).
+    flushSync(() => slider.root.render(
       <StockSlider input={input} slider={slider} label={input.getAttribute('aria-label') || label?.textContent?.trim() || '数量'} />
-    )
+    ))
   }
 }
 
