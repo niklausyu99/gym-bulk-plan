@@ -19,6 +19,11 @@ const chrome: GlassOptics = {...softLight,refraction:.38,dispersion:.015,borderA
 // Search: the kit's clear field glass, near-black like its dark demo.
 const searchGlass: GlassOptics = {tintColor:'#0a0b0a',dark:{tintColor:'#0a0b0a',tint:.74}}
 const noticeGlass: GlassOptics = {refraction:1,dispersion:.06,borderAlpha:.32,dark:{tintColor:'#121411',tint:.5,borderAlpha:.32}}
+// Form fields keep the documented GlassInput material (Search's field glass: rim light, dark
+// hairline, Card's shadow) and only take the app's charcoal tint and a faint light edge.
+// They are tinted glass (the documented opaque route): clear glass in a sheet refracted a picture
+// of the page behind the dialog, so lime shapes from that page showed through empty fields.
+const fieldGlass: GlassOptics = {tintColor:'#1a1d19',borderColor:'#b3bfb2',borderAlpha:.16,borderWidth:1}
 const searchIds = ['pantry-search', 'food-library-search', 'doc-search']
 const grouped = '.pantry-section-tabs,.food-scope,.history-controls,.nutrition-summary-mode,.nutrition-summary-tabs'
 const textActions = '.text,.shopping-secondary,.row-link,.stock-settings-trigger,.meal-edit-name'
@@ -86,8 +91,8 @@ function FormInput({source}: {source: HTMLInputElement}) {
       inputMode={(source.inputMode || undefined) as HTMLAttributes<HTMLInputElement>['inputMode']}
       defaultValue={source.value}
       inputClassName={`bulk-form-input ${source.className}`}
-      className="glass-input-host w-full" material="clear" size="lg" tint={.70} blur={4}
-      optics={{tintColor:'#1a1d19',borderColor:'#b3bfb2',borderAlpha:.19,borderWidth:1,outlineAlpha:0,refraction:.32}}
+      className="glass-input-host w-full" material="tinted" size="lg"
+      optics={fieldGlass}
       clearable={false}/>
   </div>
 }

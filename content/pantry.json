@@ -29,13 +29,13 @@
     },
     {
       "id": "whey",
-      "name": "MMX Absolute Whey",
+      "name": "Rule 1 Whey Protein",
       "group": "blend",
       "unit": "g",
-      "pack": 1000,
-      "target": 1000,
+      "pack": 2270,
+      "target": 2270,
       "threshold": 120,
-      "step": 40,
+      "step": 35.5,
       "regular": true,
       "icon": "jar",
       "note": ""

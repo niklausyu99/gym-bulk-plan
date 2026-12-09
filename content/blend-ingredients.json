@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-08",
+  "updated": "2026-12-09",
   "ingredients": [
     {
       "id": "milk",
@@ -48,25 +48,24 @@
     },
     {
       "id": "whey",
-      "name": "MMX Absolute Whey",
+      "name": "Rule 1 Whey Protein",
       "group": "core",
-      "grams": 40,
+      "grams": 35.5,
       "portion": "1 scoop",
-      "assumption": "每勺40 g；采用厂家巧克力味标签作为参照",
+      "assumption": "巧克力花生酱味；每勺35.5 g（5 lb / 2.27 kg 共64份）",
       "defaultIncluded": true,
       "per100g": {
-        "k": 387.5,
-        "p": 75.0,
-        "c": 10.0,
-        "f": 5.0,
-        "fi": 2.5
+        "k": 394.3662,
+        "p": 67.6056,
+        "c": 14.0845,
+        "f": 7.0423,
+        "fi": 0
       },
       "source": {
         "kind": "label",
         "label": "厂家标签",
-        "url": "https://www.musclemetabolix.com.my/products/mmx-whey-absolute",
-        "labelImage": "https://cdn.store-assets.com/s/1442408/i/106506920.png",
-        "description": "MMX Dutch Chocolate，每40 g：155 kcal / P30 / C4 / F2 / 纤维1 g；其他口味需以包装为准"
+        "url": "https://www.vitacost.com/rule-one-proteins-whey-protein-chocolate-peanut-butter",
+        "description": "Rule 1 Whey Protein Chocolate Peanut Butter，每35.5 g：140 kcal / P24 / C5（糖1 g）/ F2.5（饱和1 g）/ 钠105 mg；标签未列膳食纤维，按0 g计"
       }
     },
     {
@@ -331,6 +330,34 @@
         "label": "纯水",
         "description": "纯水冰块，无其他添加物"
       }
+    }
+  ],
+  "archivedIngredients": [
+    {
+      "id": "whey-mmx",
+      "name": "MMX Absolute Whey",
+      "group": "core",
+      "grams": 40,
+      "portion": "1 scoop",
+      "assumption": "每勺40 g；采用厂家巧克力味标签作为参照",
+      "defaultIncluded": true,
+      "per100g": {
+        "k": 387.5,
+        "p": 75.0,
+        "c": 10.0,
+        "f": 5.0,
+        "fi": 2.5
+      },
+      "source": {
+        "kind": "label",
+        "label": "厂家标签",
+        "url": "https://www.musclemetabolix.com.my/products/mmx-whey-absolute",
+        "labelImage": "https://cdn.store-assets.com/s/1442408/i/106506920.png",
+        "description": "MMX Dutch Chocolate，每40 g：155 kcal / P30 / C4 / F2 / 纤维1 g；其他口味需以包装为准"
+      },
+      "archivedOn": "2026-12-09",
+      "archiveNote": "换用 Rule 1 前的乳清；数据保留，恢复时替换 ingredients 中 id 为 whey 的条目",
+      "icon": "assets/food-icons-natural/whey.webp"
     }
   ]
 }

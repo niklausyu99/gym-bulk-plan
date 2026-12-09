@@ -2294,10 +2294,17 @@ function createEngine(): GlassEngine | null {
     const changed = new Set<GlassView>()
     const regrouped = new Set<GlassView>()
     const melted = new Set<GlassView>()
+    // BulkPlan: glass only melts into glass on the same layer. A modal dialog (or popover) sits in
+    // the top layer, so page buttons behind it must never bridge into the dialog's buttons: they
+    // overlap on screen but are not neighbours, and the bridge drew a dark blob over the dialog.
+    const layerOf = (host: Element) => host.closest('dialog,[popover],[data-glass-popup]')
+    const layers = new Map<Melt, Element | null>()
+    for (const m of pool) layers.set(m, layerOf(m.host))
     for (const a of pool) {
       const found: { b: Melt; gap: number; k: number; join: number }[] = []
       for (const b of pool) {
         if (b === a || a.host.contains(b.host) || b.host.contains(a.host)) continue
+        if (layers.get(a) !== layers.get(b)) continue
         const soft = cohesionSoftness(Math.min(a.rest, b.rest))
         if (soft <= 0) continue
         const gap = Math.max(Math.abs(b.x - a.x) - a.hx - b.hx, Math.abs(b.y - a.y) - a.hy - b.hy)

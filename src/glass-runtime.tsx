@@ -119,6 +119,13 @@ function supportsGlassSlider() {
   return canDraw
 }
 
+// A range input without a step attribute steps by 1. Number('') is 0, and a zero step made the
+// glass slider compute NaN while dragging, which painted its whole canvas black.
+function rangeStep(input: HTMLInputElement) {
+  const step = Number(input.getAttribute('step'))
+  return Number.isFinite(step) && step > 0 ? step : 1
+}
+
 function emit(input: HTMLInputElement, event: 'input' | 'change') {
   input.dispatchEvent(new Event(event, {bubbles: true}))
 }
@@ -162,7 +169,7 @@ function StockSlider({input, slider, label}: {input: HTMLInputElement; slider: S
       value={value}
       min={Number(input.min)}
       max={Number(input.max)}
-      step={Number(input.step)}
+      step={rangeStep(input)}
       label={label}
       showValue={false}
       size="md"

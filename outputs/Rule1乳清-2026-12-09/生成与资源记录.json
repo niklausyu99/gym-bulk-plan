@@ -1,0 +1,20 @@
+{
+  "model": "gpt-image-2-image-to-image",
+  "taskId": "548a259fb87f864698182b298f66dd58",
+  "prompt": "Two reference images. IMAGE 1 is the STYLE to match exactly: an app food icon — simplified matte sculpted 2.5D clay-like 3D render, soft rounded edges, low detail, gentle soft neutral studio light from the upper left, soft tonal shading, three-quarter front view, a protein tub with a measuring scoop in front at the lower right. IMAGE 2 is the PRODUCT to depict: Rule 1 Whey Protein, Chocolate Peanut Butter. Redraw the Rule 1 tub in the exact icon style of IMAGE 1 (same camera angle, same tub proportions and scale, same matte simplified material, same light; NOT a photo), keeping its brand trade dress from IMAGE 2: matte black tub and black ribbed lid, the large sky-blue numeral \"1\" on the front with the white \"RULE\" wordmark across it, and the sky-blue lower band with the white words \"WHEY PROTEIN\"; keep text minimal, clean and correctly spelled, no small print. In front at the lower right, a neutral light-grey measuring scoop filled with warm milk-chocolate brown protein powder with a few tiny peanut-butter flecks, with one small roasted peanut and a small peanut-butter cup beside it, all in the same simplified style. Single centered object group with generous empty margin on all sides, nothing cropped. Background: one perfectly flat uniform solid magenta #FF00FF, no gradient, no floor, no cast shadow on the background.",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "references": [
+    "app whey icon (style)",
+    "Rule 1 product photo"
+  ],
+  "costTime": 19,
+  "date": "2026-12-09",
+  "provider": "kie.ai",
+  "styleReference": "assets/food-icons-natural/whey.webp（应用内原乳清图标）",
+  "productReference": "用户提供的 Rule 1 Whey Protein Chocolate Peanut Butter 5 lb 产品图",
+  "postProcess": "纯品红背景抠除（按背景色反混合、去溢色、边缘颜色外扩防止缩放带回品红），裁到物体后等比缩至216 px，置于256×256透明画布，cwebp q90 alpha_q100",
+  "asset": "assets/food-icons-natural/whey-rule1.webp",
+  "sha256": "2e17b014ea4b6ba2741475ff2f7a87e60324679a24100b1a9bc32ac6cb74ed66",
+  "attempts": "另有两次无品牌草稿（1K、4K）未采用：用户要求包含品牌并以2K生成"
+}

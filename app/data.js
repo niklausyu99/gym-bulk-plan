@@ -3424,13 +3424,13 @@ window.BULK_DATA = {
     },
     {
       "id": "whey",
-      "name": "MMX Absolute Whey",
+      "name": "Rule 1 Whey Protein",
       "group": "blend",
       "unit": "g",
-      "pack": 1000,
-      "target": 1000,
+      "pack": 2270,
+      "target": 2270,
       "threshold": 120,
-      "step": 40,
+      "step": 35.5,
       "regular": true,
       "icon": "jar",
       "note": ""
@@ -6024,7 +6024,7 @@ window.BULK_DATA = {
         "height": 256
       },
       "whey": {
-        "src": "assets/food-icons-natural/whey.webp",
+        "src": "assets/food-icons-natural/whey-rule1.webp",
         "width": 256,
         "height": 256
       },
@@ -6688,25 +6688,24 @@ window.BULK_DATA = {
     },
     {
       "id": "whey",
-      "name": "MMX Absolute Whey",
+      "name": "Rule 1 Whey Protein",
       "group": "core",
-      "grams": 40,
+      "grams": 35.5,
       "portion": "1 scoop",
-      "assumption": "每勺40 g；采用厂家巧克力味标签作为参照",
+      "assumption": "巧克力花生酱味；每勺35.5 g（5 lb / 2.27 kg 共64份）",
       "defaultIncluded": true,
       "per100g": {
-        "k": 387.5,
-        "p": 75,
-        "c": 10,
-        "f": 5,
-        "fi": 2.5
+        "k": 394.3662,
+        "p": 67.6056,
+        "c": 14.0845,
+        "f": 7.0423,
+        "fi": 0
       },
       "source": {
         "kind": "label",
         "label": "厂家标签",
-        "url": "https://www.musclemetabolix.com.my/products/mmx-whey-absolute",
-        "labelImage": "https://cdn.store-assets.com/s/1442408/i/106506920.png",
-        "description": "MMX Dutch Chocolate，每40 g：155 kcal / P30 / C4 / F2 / 纤维1 g；其他口味需以包装为准"
+        "url": "https://www.vitacost.com/rule-one-proteins-whey-protein-chocolate-peanut-butter",
+        "description": "Rule 1 Whey Protein Chocolate Peanut Butter，每35.5 g：140 kcal / P24 / C5（糖1 g）/ F2.5（饱和1 g）/ 钠105 mg；标签未列膳食纤维，按0 g计"
       }
     },
     {

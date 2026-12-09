@@ -135,5 +135,30 @@ globalThis.addEventListener?.('input',e=>{if(e.target.id!=='glass-level')return;
 globalThis.addEventListener?.('change',e=>{if(e.target.id!=='glass-level')return;try{localStorage.setItem(GLASS_KEY,String(Math.round(Number(e.target.value))));}catch{}});
 // Animate content in when the view (page or tab) changes, not on in-place redraws.
 (()=>{const main=globalThis.document?.getElementById?.('main');if(!main||!globalThis.MutationObserver)return;let timer;new MutationObserver(records=>{if(records.every(r=>r.oldValue===main.dataset.view))return;main.dataset.entering='';clearTimeout(timer);timer=setTimeout(()=>delete main.dataset.entering,420);}).observe(main,{attributes:true,attributeOldValue:true,attributeFilter:['data-view']});})();
+// The app is a fixed canvas: no pinch or double-tap zoom, so no page can be dragged sideways.
+// The keyboard does not cover a bottom sheet: its inset lifts open dialogs above it.
+function fixViewport(){
+ const root=document.documentElement,vv=window.visualViewport;
+ if(!root||!vv)return;
+ for(const name of ['gesturestart','gesturechange'])document.addEventListener(name,e=>e.preventDefault(),{passive:false});
+ const sync=()=>{
+  const inset=Math.max(0,Math.round(root.clientHeight-vv.offsetTop-vv.height));
+  root.style.setProperty('--keyboard-inset',inset+'px');
+  root.classList.toggle('keyboard-open',inset>120);
+  const field=document.activeElement;
+  if(inset>120&&field?.closest?.('dialog[open]')&&field.matches('input,textarea'))field.scrollIntoView({block:'nearest'});
+ };
+ vv.addEventListener('resize',sync);vv.addEventListener('scroll',sync);sync();
+ const proto=window.HTMLDialogElement?.prototype;
+ if(!proto?.showModal)return;
+ const show=proto.showModal;
+ // Opening a sheet focused its close button first, which drew a large focus ring on touch.
+ proto.showModal=function(){
+  show.call(this);
+  const first=document.activeElement;
+  if(first&&this.contains(first)&&first.matches('.close-dialog,#zoom-close')){this.tabIndex=-1;this.focus({preventScroll:true});}
+ };
+}
+fixViewport();
 window.BulkUI={captureFocus,restoreFocus,error,clearErrors,paintRange,relativeLevel,selectMode,replaceMain,replaceResults,glassLevel,glassText};
 })();
