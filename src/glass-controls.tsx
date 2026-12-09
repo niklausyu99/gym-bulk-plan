@@ -14,7 +14,7 @@ const accent = '#affa01'
 const softLight: GlassOptics = {light:.32,rim:.35,fresnel:0,reflection:.25,caustic:0,mirror:0,cursorLight:false,shadow:0}
 const cardLight: GlassOptics = {light:.5,rim:.42,rimWidth:.8,inner:.55,reflection:.3,fresnel:.2,caustic:0,mirror:0,cursorLight:false,shadow:0}
 // Buttons: the kit's button glass, its rim and glow eased so dark glass does not read as an outline.
-const buttonGlass: GlassOptics = {light:.8,rim:.45,rimWidth:.75,fresnel:.3,caustic:.5,reflection:.75,inner:.9}
+const buttonGlass: GlassOptics = {light:.8,rim:.45,rimWidth:.75,fresnel:.3,caustic:.5,reflection:.75,inner:.9,shadow:0}
 const chrome: GlassOptics = {...softLight,refraction:.38,dispersion:.015,borderAlpha:0,outlineAlpha:0,tintColor:'#0b0e0a'}
 // Search: the kit's clear field glass, near-black like its dark demo.
 const searchGlass: GlassOptics = {tintColor:'#0a0b0a',dark:{tintColor:'#0a0b0a',tint:.74}}
