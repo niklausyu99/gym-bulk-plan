@@ -14,7 +14,7 @@ const dockLens = {
   slide:{omega:22,zeta:.5},
   drag:{omega:42,zeta:.6},
   press:{omega:24,zeta:.4},
-  dispersion:.85,
+  dispersion:.45,
   refractionScale:1.7,
   maxPixelRatio:1.5,
   previewColor:'#affa01',
@@ -27,7 +27,7 @@ const stackedGlass: GlassOptics = {tintColor:'#0b0d0b',dark:{tintColor:'#0b0d0b'
 
 // The dock itself: clear glass that bends the page behind it at the rim (as the Liquid Glass
 // recorder's pill), faintly lit. The selected tab's glass is stacked on top of it.
-const dockGlass: GlassOptics = {tintColor:'#e9ede6',dark:{tintColor:'#e9ede6',tint:.1,borderAlpha:.22},borderAlpha:.22,refraction:1.2,dispersion:.35,rim:.7,fresnel:.4,caustic:.6,shadow:.5,cursorLight:true}
+const dockGlass: GlassOptics = {tintColor:'#e9ede6',dark:{tintColor:'#e9ede6',tint:.1,borderAlpha:.22},borderAlpha:.22,refraction:1.2,dispersion:.2,rim:.7,fresnel:.4,caustic:.6,shadow:.5,cursorLight:true}
 
 function DockView({ destinations, page }: { destinations: Destination[]; page: string }) {
   // Keep native navigation and let the upstream lens handle its own pointer gestures.

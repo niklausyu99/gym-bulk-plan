@@ -1169,6 +1169,25 @@ input[type=date][hidden], select[hidden] { display: none !important; }
   background: var(--accent);
 }
 .mode-segments[data-glass-moving] .mode-lens-marker { opacity: 0; }
+/* When the lens lets go, the pill is solid lime at once and its glass comes in over it, however
+   late the glass redraws at the new option. While the lens is away the pill is always shown, so a
+   fade the lens left behind can never keep it hidden. */
+.mode-segments:not([data-glass-moving]) .mode-lens-marker { opacity: 1 !important; }
+.mode-lens-marker::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.mode-segments:not([data-glass-moving]) .mode-lens-marker::after { animation: bulk-pill-settle .45s ease-out both; }
+@keyframes bulk-pill-settle { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .mode-segments:not([data-glass-moving]) .mode-lens-marker::after { animation: none; }
+}
 .supplement-stack {
   display: grid;
   gap: 18px;

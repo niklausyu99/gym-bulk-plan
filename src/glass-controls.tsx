@@ -125,7 +125,7 @@ const modeLens = {
   slide:{omega:22,zeta:.5},
   drag:{omega:42,zeta:.6},
   press:{omega:24,zeta:.4},
-  dispersion:.8,
+  dispersion:.4,
   refractionScale:1.25,
   maxPixelRatio:1.5,
   previewColor:accent,
