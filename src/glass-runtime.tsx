@@ -14,7 +14,7 @@ const dockLens = {
   slide:{omega:22,zeta:.5},
   drag:{omega:42,zeta:.6},
   press:{omega:24,zeta:.4},
-  dispersion:.65,
+  dispersion:.85,
   refractionScale:1.7,
   maxPixelRatio:1.5,
   previewColor:'#affa01',
@@ -23,7 +23,7 @@ const dockLens = {
 
 // The selected tab: a second sheet of clear glass stacked on the dock's own, bending and frosting
 // what lies behind it, a touch deeper, with a lit rim (as iOS stacks glass on glass).
-const stackedGlass: GlassOptics = {tintColor:'#0b0d0b',dark:{tintColor:'#0b0d0b',tint:.37,borderAlpha:.28},borderAlpha:.28,refraction:.9,dispersion:.18,rim:.6,fresnel:.35,shadow:0,cursorLight:false}
+const stackedGlass: GlassOptics = {tintColor:'#0b0d0b',dark:{tintColor:'#0b0d0b',tint:.37,borderAlpha:.28},borderAlpha:.28,refraction:.9,dispersion:.18,rim:.6,fresnel:.35,caustic:.8,shadow:0,cursorLight:true}
 
 function DockView({ destinations, page }: { destinations: Destination[]; page: string }) {
   // Keep native navigation and let the upstream lens handle its own pointer gestures.
