@@ -25,10 +25,15 @@ const dockLens = {
 // what lies behind it, a touch deeper, with a lit rim (as iOS stacks glass on glass).
 const stackedGlass: GlassOptics = {tintColor:'#0b0d0b',dark:{tintColor:'#0b0d0b',tint:.37,borderAlpha:.28},borderAlpha:.28,refraction:.9,dispersion:.18,rim:.6,fresnel:.35,caustic:.8,shadow:0,cursorLight:true}
 
+// The dock itself: clear glass that bends the page behind it at the rim (as the Liquid Glass
+// recorder's pill), faintly lit. The selected tab's glass is stacked on top of it.
+const dockGlass: GlassOptics = {tintColor:'#e9ede6',dark:{tintColor:'#e9ede6',tint:.1,borderAlpha:.22},borderAlpha:.22,refraction:1.2,dispersion:.35,rim:.7,fresnel:.4,caustic:.6,shadow:.5,cursorLight:true}
+
 function DockView({ destinations, page }: { destinations: Destination[]; page: string }) {
   // Keep native navigation and let the upstream lens handle its own pointer gestures.
   const value = destinations.some(item => item.page === page) ? page : ''
   return <>
+    <GlassLayer material="clear" tint={.1} blur={3} live swell={false} pull={false} optics={dockGlass} />
     {/* Invisible: what the clear lens sees through itself, matching the dock's lit glass. */}
     <span className="dock-lens-ground" aria-hidden="true" />
     <span className="dock-lens-ring" aria-hidden="true" />
@@ -81,6 +86,7 @@ function updateDock(dock: HTMLElement, id?: string) {
       icon: link.innerHTML,
     }))
     dock.dataset.glassComponent = 'lens'
+    dock.dataset.glassHost = ''
     dock.setAttribute('role', 'tablist')
     dockRoot = createRoot(dock)
     dockRoot.render(<DockView destinations={dockOptions} page={page} />)
