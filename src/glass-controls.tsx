@@ -238,10 +238,19 @@ export function syncGlassControls(webgl: () => boolean) {
   }
 
   // The selected pill: the kit's tinted button glass (as its Subscribe button), in the pill's lime.
+  // The glass sits in a child of the highlight, never on it: once glass is drawn its host's fill
+  // turns transparent, and the lens reads the highlight's fill as the colour it lands in. On the
+  // highlight itself the lens landed dark, with dark labels, until it left.
   for (const marker of document.querySelectorAll<HTMLElement>('[data-mode-track] .mode-lens-marker')) {
-    if (surfaces.has(marker)) continue
-    marker.dataset.glassHost = ''
-    surface(marker,marker,<GlassLayer material="tinted" pull={false} swell={false} optics={{cursorLight:true}}/>)
+    let glass = marker.querySelector<HTMLElement>(':scope > .mode-pill-glass')
+    if (!glass) {
+      glass = document.createElement('span')
+      glass.className = 'mode-pill-glass'
+      glass.dataset.glassHost = ''
+      marker.append(glass)
+    }
+    if (surfaces.has(glass)) continue
+    surface(glass,glass,<GlassLayer material="tinted" pull={false} swell={false} optics={{cursorLight:true}}/>)
     changed = true
   }
 
