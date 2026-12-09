@@ -120,7 +120,7 @@
     --page-right: max(16px, env(safe-area-inset-right));
     --header-height: calc(env(safe-area-inset-top) + var(--header-touch) + 13px);
     --floating-nav-bottom: max(9px, env(safe-area-inset-bottom));
-    --floating-nav-room: calc(80px + var(--floating-nav-bottom));
+    --floating-nav-room: calc(86px + var(--floating-nav-bottom));
   }
 
   html { background: var(--ground); }
@@ -222,7 +222,7 @@
     inset: auto max(12px, env(safe-area-inset-right)) var(--floating-nav-bottom) max(12px, env(safe-area-inset-left));
     z-index: 30;
     width: auto;
-    max-width: 21rem;
+    max-width: 23rem;
     grid-template-columns: repeat(var(--dock-tabs),minmax(0,1fr));
     margin-inline: auto;
     gap: 0;
@@ -259,7 +259,7 @@
     position: relative;
     z-index: 1;
     -webkit-user-drag: none;
-    min-height: 44px;
+    min-height: 50px;
     display: grid;
     place-items: center;
     padding: 0;
@@ -299,7 +299,7 @@
     outline: 1px solid var(--glass-light);
     outline-offset: -2px;
   }
-  #mobile-nav svg { width: 24px; height: 24px; stroke-width: 1.9; }
+  #mobile-nav svg { width: 26px; height: 26px; stroke-width: 1.9; }
   #mobile-nav a svg { transition: transform .30s var(--glass-settle); }
   #mobile-nav a:active svg { transform: scale(.94); }
 
@@ -1279,7 +1279,8 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin
   }
   /* Cards: a lighter, neutral frosted layer with a lit top edge, clearly in front. */
   #main :is(.panel, .app-link, .chapter) {
-    background-color: rgb(255 255 255 / calc(.03 + .06 * var(--glass-level)));
+    /* Dark, not white: glass inside a card takes the card's colour as its ground. */
+    background-color: rgb(30 34 29 / calc(.45 + .45 * var(--glass-level)));
     border-color: rgb(255 255 255 / 9%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 4px 14px rgb(0 0 0 / 22%);
     -webkit-backdrop-filter: blur(12px) saturate(115%);
@@ -1303,4 +1304,18 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin
 #main[data-entering] > * { animation: bulk-page-enter .34s var(--glass-settle) both; }
 @media (prefers-reduced-motion: reduce) {
   #main[data-entering] > * { animation: none; }
+}
+
+/* iOS 26 Home Screen apps with a translucent status bar can get a viewport one status bar
+   short of the screen, leaving a band at the bottom (WebKit 301108). In the installed app the
+   shell takes the whole screen, and the dock and notices hang from the shell, not from the
+   short viewport. Should the band remain, it takes the ground's colour. */
+@media screen {
+  html { background: #050605; }
+}
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html, body { height: 100vh; }
+  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); }
+  body { position: relative; }
+  #mobile-nav, #app-dock { position: absolute; }
 }

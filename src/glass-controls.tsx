@@ -14,7 +14,7 @@ const accent = '#affa01'
 const softLight: GlassOptics = {light:.32,rim:.35,fresnel:0,reflection:.25,caustic:0,mirror:0,cursorLight:false,shadow:0}
 const cardLight: GlassOptics = {light:.5,rim:.42,rimWidth:.8,inner:.55,reflection:.3,fresnel:.2,caustic:0,mirror:0,cursorLight:false,shadow:0}
 // Buttons: the kit's button glass, its rim and glow eased so dark glass does not read as an outline.
-const buttonGlass: GlassOptics = {light:.8,rim:.45,rimWidth:.75,fresnel:.3,caustic:.75,reflection:.75,inner:.9,shadow:0,cursorLight:true}
+const buttonGlass: GlassOptics = {light:.7,rim:.28,rimWidth:.6,fresnel:.12,caustic:.3,reflection:.6,inner:.8,shadow:0,cursorLight:true}
 const chrome: GlassOptics = {...softLight,refraction:.38,dispersion:.015,borderAlpha:0,outlineAlpha:0,tintColor:'#0b0e0a'}
 // Search: the kit's clear field glass, near-black like its dark demo.
 const searchGlass: GlassOptics = {tintColor:'#0a0b0a',dark:{tintColor:'#0a0b0a',tint:.74}}
@@ -115,7 +115,7 @@ function Flag({input,label}: {input: HTMLInputElement; label: string}) {
     if (input.checked !== next) setChecked(input.checked)
   }
   const props = {checked,onChange,label:'',disabled:input.disabled,theme:'dark' as const,color:accent,size:'md' as const}
-  return <span ref={ref} className="bulk-glass-flag">{toggle ? <Switch {...props}/> : <Checkbox {...props}/>}</span>
+  return <span ref={ref} className="bulk-glass-flag">{toggle ? <Switch {...props}/> : <Checkbox {...props} markColor="#0b0d0a"/>}</span>
 }
 
 const modeLens = {

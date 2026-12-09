@@ -20,6 +20,8 @@ export type CheckboxProps = {
   theme?: Theme
   /** Colour of the box while checked: a hex, rgb() or named colour, not a CSS variable. Defaults to the kit's blue. */
   color?: string
+  /** BulkPlan addition: colour of the check mark (default white, as upstream). */
+  markColor?: string
   shape?: 'rounded' | 'circle'
   size?: 'sm' | 'md' | 'lg'
   disabled?: boolean
@@ -119,6 +121,7 @@ export function Checkbox({
   description,
   theme,
   color,
+  markColor,
   shape = 'rounded',
   size = 'md',
   disabled = false,
@@ -147,7 +150,7 @@ export function Checkbox({
       const l1 = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1])
       const l2 = Math.hypot(pts[2][0] - pts[1][0], pts[2][1] - pts[1][1])
       ctx.save()
-      ctx.strokeStyle = '#ffffff'
+      ctx.strokeStyle = markColor ?? '#ffffff'
       ctx.lineWidth = b * 0.13
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
