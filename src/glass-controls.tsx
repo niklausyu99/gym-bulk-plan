@@ -122,7 +122,7 @@ const modeLens = {
   width:1, height:1,
   // Taller than the track while held or travelling, so the glass lifts out of it.
   travelWidth:.30, travelHeight:.62,
-  slide:{omega:22,zeta:.5},
+  slide:{omega:14,zeta:.55},
   drag:{omega:42,zeta:.6},
   press:{omega:24,zeta:.4},
   dispersion:.4,

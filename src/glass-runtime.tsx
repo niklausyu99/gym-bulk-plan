@@ -12,7 +12,7 @@ const dockLens = {
   // The settled pill fills the tab; held or travelling, the glass grows past the dock.
   width:1, height:1,
   travelWidth:.55, travelHeight:.60,
-  slide:{omega:22,zeta:.5},
+  slide:{omega:14,zeta:.55},
   drag:{omega:42,zeta:.6},
   press:{omega:24,zeta:.4},
   dispersion:.45,

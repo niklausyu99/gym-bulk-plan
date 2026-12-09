@@ -44,18 +44,74 @@ function selectMode(track, value){
  track.dispatchEvent(new Event('bulkplan-mode-change'));
  return true;
 }
+// A button as the app wrote it, without what the glass added (its canvas, styles, data-glass-*).
+function buttonSignature(el){
+ const copy=el.cloneNode(true);
+ for(const extra of copy.querySelectorAll('canvas,style'))extra.remove();
+ for(const node of [copy,...copy.querySelectorAll('*')]){
+  for(const attr of [...node.attributes])if(attr.name.startsWith('data-glass'))node.removeAttribute(attr.name);
+  node.classList.remove('bulk-glass-button');
+  if(node.getAttribute('class')==='')node.removeAttribute('class');
+  if(node.getAttribute('style')==='')node.removeAttribute('style');
+ }
+ return copy.outerHTML;
+}
+// Cards and rows that move when content above them changes; keyed by kind, title and order.
+const FLIP='.panel,.chapter,.pantry-item,.history-row,.meal-row,.shopping-row,.receipt-row,.food-choice-wrap,.supplement-card,.daily-side,.custom-food-row';
+function flipKeys(root){
+ const seen={},keys=new Map();
+ for(const el of root.querySelectorAll(FLIP)){
+  const title=(el.querySelector('h2,h3,strong')?.textContent||'').trim().slice(0,40);
+  const base=el.className.split(' ').filter(c=>!c.startsWith('bulk-glass')).join('.')+'|'+title;
+  seen[base]=(seen[base]||0)+1;
+  keys.set(el,base+'#'+seen[base]);
+ }
+ return keys;
+}
+const calm=()=>globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function replaceMain(main, markup){
- const tracks=[...main.querySelectorAll('[data-mode-track]')];
- if(!tracks.length){main.innerHTML=markup;return;}
+ // Without a DOM to diff against (the test harness), redraw plainly.
+ if(typeof document.createElement!=='function'||!main.querySelectorAll){main.innerHTML=markup;return;}
  const template=document.createElement('template');
  template.innerHTML=markup;
- for(const track of tracks){
+ for(const track of main.querySelectorAll('[data-mode-track]')){
   const incoming=template.content.querySelector(`[data-mode-track="${track.dataset.modeTrack}"]`);
   if(!incoming)continue;
   const selected=incoming.querySelector('[aria-pressed=true]')?.dataset.param;
   if(selectMode(track,selected))incoming.replaceWith(track);
  }
+ // Keep each glass button already drawn whose markup is unchanged: a rebuilt one shows a frame
+ // without its glass. Event handling is delegated, so the kept element behaves as the new one.
+ const drawn=new Map();
+ for(const old of main.querySelectorAll('.bulk-glass-button[data-glass-ready]')){
+  if(old.closest('[data-mode-track]'))continue;
+  const key=buttonSignature(old);
+  if(!drawn.has(key))drawn.set(key,[]);
+  drawn.get(key).push(old);
+ }
+ if(drawn.size)for(const fresh of template.content.querySelectorAll('button,a')){
+  const kept=drawn.get(buttonSignature(fresh));
+  if(kept?.length)fresh.replaceWith(kept.shift());
+ }
+ // Same page redrawn: cards and rows glide from where they were (FLIP) and new ones fade in,
+ // instead of jumping. A page change has its own entrance.
+ const samePage=main.dataset.flipView===main.dataset.view&&!calm();
+ main.dataset.flipView=main.dataset.view;
+ const before=new Map();
+ if(samePage)for(const [el,key] of flipKeys(main)){
+  const r=el.getBoundingClientRect();
+  if(r.bottom>-200&&r.top<innerHeight+200)before.set(key,r.top);
+ }
  main.replaceChildren(template.content);
+ if(!samePage||!before.size)return;
+ for(const [el,key] of flipKeys(main)){
+  const r=el.getBoundingClientRect();
+  if(r.bottom<-200||r.top>innerHeight+200)continue;
+  const top=before.get(key);
+  if(top==null){el.animate?.([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});continue;}
+  const dy=top-r.top;
+  if(Math.abs(dy)>1&&Math.abs(dy)<innerHeight)el.animate?.([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.19,.76,.24,1)'});
+ }
 }
 function replaceResults(key,markup){
  const selector=`[data-search-results="${key}"]`;
