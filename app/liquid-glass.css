@@ -548,7 +548,14 @@
 }
 .backup-action i::before { content: '↻'; font-size: 17px; line-height: 1; }
 .backup-action[data-phase=working] i { animation: bulk-refresh-spin .8s linear infinite; }
-.backup-action[data-phase=synced] i::before, .backup-action[data-phase=local] i::before { content: '✓'; }
+.backup-action[data-phase=synced] i::before, .backup-action[data-phase=local] i::before {
+  content: '';
+  inline-size: 12px;
+  block-size: 12px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 .backup-action[data-phase=waiting], .backup-action[data-phase=error] { background: var(--panel); color: var(--ink); border-color: var(--control-line); }
 
 #app-dock #toast {

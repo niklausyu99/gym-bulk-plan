@@ -165,7 +165,7 @@ function settings(){
   <div class="glass-level-ends" aria-hidden="true"><span>清透</span><span>着色</span></div>
   <p class="small">清透更通透；着色更不透明，让内容与控件对比更强。只保存在这台设备。</p>
  </section>
- <section class="panel">
+ <section class="panel section">
   <h2>本机记录</h2>
   ${invalidRaw!==null||localStorage.getItem('bulkplan-original-raw')!==null?btn('导出原始记录','export-raw','','secondary'):''}
   <div class="stats"><div class="stat"><span>体重</span><b>${state.weights.length}</b><small>天</small></div><div class="stat"><span>饮食记录</span><b>${Object.keys(state.plans).length}</b><small>天</small></div></div>
@@ -300,7 +300,7 @@ if(el.dataset.eaten){const q=plan();if(el.checked&&el.dataset.eaten==='blend'&&!
 if(el.dataset.side!=null){const q=plan(),i=Number(el.dataset.side);if(q.eaten.includes('meal-'+i)||!q.sides[i]||!D.sides.some(s=>s.id===el.value))return;q.sides[i]=el.value;M.configure(q,i,'side',true);q.sidesCustomized=true;await save();render();return;}
 if(el.dataset.change==='blend-amount'){if(plan().eaten.includes('blend'))return toast('先取消已喝，再修改份量。');plan().blendAmount=Number(el.value);save();render();return;}
 if(el.dataset.change==='blend-days'){state.blendDays=Number(el.value);save();if(window.BulkGlass)window.BulkGlass.refreshAfterRelease(el,render);else render();return;}
-if(el.id==='waist-concern'){state.waistConcern=el.checked;save();render();return;}
+if(el.id==='waist-concern'){state.waistConcern=el.checked;save();afterGlassToggle(el);return;}
 });
 document.addEventListener('compositionstart',e=>{imeTargets.add(e.target);});
 document.addEventListener('compositionend',e=>{const target=e.target;setTimeout(()=>{imeTargets.delete(target);const pending=imeNeedsRender;imeNeedsRender=false;const revision=renderRevision;if(target.isConnected)target.dispatchEvent(new Event('input',{bubbles:true}));if(pending&&revision===renderRevision)render();},0);});
@@ -432,7 +432,7 @@ window.bindBulkPullRefresh($('#main'),$('#pull-refresh'),{
  enabled:()=>refreshPhase!=='working'&&!document.querySelector('dialog[open]')
 });
 window.addEventListener('hashchange',route);window.addEventListener('pageshow',e=>{if(e.persisted&&dietDate){dietDate='';render();}});setInterval(()=>{if(renderedDate!==today()&&document.visibilityState==='visible')render();},1000);route();if(preservedBlendHistory||migratedFoods)save();if(migrated){save();toast('已读取旧版体重记录；可在进度页核对并导出。');}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();else if(renderedDate!==today()){dietDate='';render();}});window.addEventListener('pagehide',()=>save());window.addEventListener('bulkplan-before-update',()=>save());window.BulkPlan={version:'0.15.7',flush:()=>save()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save();else if(renderedDate!==today()){dietDate='';render();}});window.addEventListener('pagehide',()=>save());window.addEventListener('bulkplan-before-update',()=>save());window.BulkPlan={version:'0.15.8',flush:()=>save()};
 function downloadSync(text,name){const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 if(window.BulkSync){
  cloud=window.BulkSync.create({
