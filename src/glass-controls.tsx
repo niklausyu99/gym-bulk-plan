@@ -121,12 +121,12 @@ function Flag({input,label}: {input: HTMLInputElement; label: string}) {
 const modeLens = {
   width:1, height:1,
   // Taller than the track while held or travelling, so the glass lifts out of it.
-  travelWidth:.18, travelHeight:.62,
-  slide:{omega:21,zeta:.83},
-  drag:{omega:62,zeta:.9},
-  press:{omega:26,zeta:.86},
-  dispersion:.32,
-  refractionScale:.58,
+  travelWidth:.30, travelHeight:.62,
+  slide:{omega:22,zeta:.5},
+  drag:{omega:42,zeta:.6},
+  press:{omega:24,zeta:.4},
+  dispersion:.6,
+  refractionScale:1.25,
   maxPixelRatio:1.5,
   previewColor:accent,
   settledColor:'#070900',
@@ -259,7 +259,7 @@ export function syncGlassControls(webgl: () => boolean) {
     host.classList.add('bulk-glass-button')
     host.dataset.glassHost = ''
     const emphasized = isGrouped || host.matches('.primary,.shopping-check')
-    surface(host,host,<GlassLayer material="tinted" optics={emphasized?undefined:buttonGlass} pull={false} disabled={host.matches(':disabled')} />)
+    surface(host,host,<GlassLayer material="tinted" optics={emphasized?undefined:buttonGlass} disabled={host.matches(':disabled')} />)
     changed = true
   }
 

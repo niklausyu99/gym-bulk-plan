@@ -278,7 +278,7 @@
     inset: 0;
     border-radius: 999px;
     border: 1px solid rgb(255 255 255 / 13%);
-    background: rgb(0 0 0 / 17%);
+    background: rgb(0 0 0 / 32%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 9%);
   }
   #mobile-nav[data-glass-moving] .glass-dock-highlight { opacity: 0; }
@@ -1159,6 +1159,14 @@ input[type=date][hidden], select[hidden] { display: none !important; }
   border-radius: 999px;
   background: var(--accent);
   pointer-events: none;
+}
+.mode-lens-marker::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--accent);
 }
 .mode-segments[data-glass-moving] .mode-lens-marker { opacity: 0; }
 .supplement-stack {

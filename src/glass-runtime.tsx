@@ -3,20 +3,27 @@ import { createRoot, type Root } from 'react-dom/client'
 import { GlassLens } from './liquid-glass/glass-lens'
 import { syncGlassControls } from './glass-controls'
 import { RangeSlider } from './liquid-glass/controls/RangeSlider'
+import { GlassLayer, type GlassOptics } from './liquid-glass/glass-layer'
 
 type Destination = { page: string; label: string; icon: string }
 
 const dockLens = {
   // The settled pill fills the tab; held or travelling, the glass grows past the dock.
   width:1, height:1,
-  travelWidth:.45, travelHeight:.60,
-  slide:{omega:20,zeta:.83},
-  drag:{omega:65,zeta:.94},
-  dispersion:.32,
+  travelWidth:.55, travelHeight:.60,
+  slide:{omega:22,zeta:.5},
+  drag:{omega:42,zeta:.6},
+  press:{omega:24,zeta:.4},
+  dispersion:.65,
+  refractionScale:1.7,
   maxPixelRatio:1.5,
   previewColor:'#affa01',
   settledColor:'#affa01',
 }
+
+// The selected tab: a second sheet of clear glass stacked on the dock's own, bending and frosting
+// what lies behind it, a touch deeper, with a lit rim (as iOS stacks glass on glass).
+const stackedGlass: GlassOptics = {tintColor:'#0b0d0b',dark:{tintColor:'#0b0d0b',tint:.37,borderAlpha:.28},borderAlpha:.28,refraction:.9,dispersion:.18,rim:.6,fresnel:.35,shadow:0,cursorLight:false}
 
 function DockView({ destinations, page }: { destinations: Destination[]; page: string }) {
   // Keep native navigation and let the upstream lens handle its own pointer gestures.
@@ -45,7 +52,9 @@ function DockView({ destinations, page }: { destinations: Destination[]; page: s
         onClick={event => {
           if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) renderDock(page)
         }}>
-        {value === page && <span className="glass-dock-highlight" data-glass-highlight aria-hidden="true" />}
+        {value === page && <span className="glass-dock-highlight" data-glass-highlight data-glass-host="" aria-hidden="true">
+          <GlassLayer material="clear" tint={.37} blur={4} live swell={false} pull={false} optics={stackedGlass} />
+        </span>}
         <span className="glass-dock-icon" aria-hidden="true" dangerouslySetInnerHTML={{__html:icon}} />
       </a>
     ))}
