@@ -59,7 +59,7 @@ export function DateField({input}: {input: HTMLInputElement}) {
         <h2 id={titleId}>{label}</h2>
         <button type="button" className="btn text" onClick={() => dialog.current?.close()}>取消</button>
       </header>
-      {open && <GlassDateReel mode="date" locale="zh-CN" value={draft}
+      {open && <GlassDateReel mode="date" locale="zh-CN" value={draft} intro={false}
         max={input.max || undefined} min={input.min || undefined}
         aria-label={label} className="bulk-date-reel" onValueChange={next => { if (next) setDraft(next) }} />}
       <div className="bulk-date-actions">

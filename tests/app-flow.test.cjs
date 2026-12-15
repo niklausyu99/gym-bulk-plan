@@ -107,7 +107,7 @@ test('库存与入库只在滑杆松手时保存，页面不显示克数与数�
 });
 test('更多选择和搭配入口实际可用，不会自动添加摄入或回购；组合分项加入计划',async()=>{const app=boot();app.context.location.hash='#nutrition';app.events.hashchange();await app.click('food-jump');assert(app.el('#main').innerHTML.includes('搭配灵感'));await app.click('food-scope','more');assert(app.el('#main').innerHTML.includes('NESTUM 原味谷物粉'));assert(!app.storage.has('bulkplan-v2'));await app.click('pantry-queue','wrap');assert(app.read().pantry.items.wrap.queued);assert.equal(app.read().pantry.items.wrap.amount,null);assert.deepEqual(app.read().plans,{});await app.click('food-scope','pairings');assert(app.el('#main').innerHTML.includes('白切片面包＋芝士'));await app.click('pairing-open','bread-cheese');assert(app.el('#dialog-content').innerHTML.includes('分别加入今日计划'));await app.click('pairing-save');const s=app.read(),p=Object.values(s.plans)[0];assert.equal(p.addons.length,2);assert.deepEqual(p.addons.map(a=>a.foodId),['bread','cheese']);assert.equal(p.eaten.length,0);assert(app.context.BulkCore.validateState(s));});
 
-test('补充剂从饮食进入、部分记录、取消、历史修改均使用实际日期和有效状态',async()=>{const C=require('../app/core.js'),app=boot(),date=C.iso(new Date()),past=C.shift(date,-1);await app.click('supplement-open',date);assert(app.el('#main').innerHTML.includes('每日补充剂'));assert(app.el('#main').innerHTML.includes('已服用 0 / 5 项'));await app.click('supplement-count',date+'|omega3|1');assert.equal(app.read().plans[date].supplements.omega3.count,1);await app.click('supplement-count',date+'|omega3|2');assert.equal(app.read().plans[date].supplements.omega3.count,2);await app.click('supplement-count',date+'|multi|1');assert(C.validateState(app.read()));await app.click('supplement-open',past);assert(app.el('#main').innerHTML.includes('已服用 0 / 5 项'));await app.click('supplement-count',past+'|magnesium|1');assert.equal(app.read().plans[past].supplements.magnesium.snapshot.perUnit.magnesium,100);assert.equal(app.read().plans[date].supplements.omega3.count,2);await app.click('supplement-count',past+'|magnesium|0');assert.equal(app.read().plans[past].supplements,undefined);await app.click('history-diet',date);assert(app.el('#dialog-content').innerHTML.includes('NOW Ultra Omega-3'));assert(app.el('#dialog-content').innerHTML.includes('查看与调整补充剂'));assert(C.validateState(app.read()));});
+test('补充剂从饮食进入、部分记录、取消、历史修改均使用实际日期和有效状态',async()=>{const C=require('../app/core.js'),app=boot(),date=C.iso(new Date()),past=C.shift(date,-1);await app.click('supplement-open',date);assert(app.el('#main').innerHTML.includes('每日补充剂'));assert(app.el('#main').innerHTML.includes('已服用 0 / '+app.context.BulkSupplements.forDay(date).length+' 项'));await app.click('supplement-count',date+'|omega3|1');assert.equal(app.read().plans[date].supplements.omega3.count,1);await app.click('supplement-count',date+'|omega3|2');assert.equal(app.read().plans[date].supplements.omega3.count,2);await app.click('supplement-count',date+'|multi|1');assert(C.validateState(app.read()));await app.click('supplement-open',past);assert(app.el('#main').innerHTML.includes('已服用 0 / '+app.context.BulkSupplements.forDay(past).length+' 项'));await app.click('supplement-count',past+'|magnesium|1');assert.equal(app.read().plans[past].supplements.magnesium.snapshot.perUnit.magnesium,100);assert.equal(app.read().plans[date].supplements.omega3.count,2);await app.click('supplement-count',past+'|magnesium|0');assert.equal(app.read().plans[past].supplements,undefined);await app.click('history-diet',date);assert(app.el('#dialog-content').innerHTML.includes('NOW Ultra Omega-3'));assert(app.el('#dialog-content').innerHTML.includes('查看与调整补充剂'));assert(C.validateState(app.read()));});
 test('饮食清单点名称编辑：原位更新、保留已吃和其他食物；取消无副作用；外食可修改',async()=>{const C=require('../app/core.js'),F=require('../app/foods.js'),date=C.iso(new Date()),s=C.emptyState();s.plans[date]={...C.defaultPlan(),addons:[F.serving('rice',{amount:237}),{name:'蒸鱼饭',k:400,p:25,c:50,f:10,fi:null}],eaten:['add-0','add-1']};const app=boot(s);app.context.location.hash='#nutrition';app.events.hashchange();assert(app.el('#main').innerHTML.includes('data-action="food-edit" data-param="0"'));await app.click('food-edit','0');assert(app.el('#dialog-content').innerHTML.includes('value="237"'));app.handlers.input({target:{dataset:{foodField:'amount'},value:'300'}});await app.click('food-save');let q=app.read().plans[date];assert.equal(q.addons.length,2);assert.equal(q.addons[0].k,390);assert.deepEqual(q.eaten,['add-0','add-1']);assert.equal(q.addons[1].k,400);const before=JSON.stringify(app.read());await app.click('food-edit','0');app.handlers.input({target:{dataset:{foodField:'amount'},value:'400'}});await app.click('food-cancel');assert.equal(JSON.stringify(app.read()),before);await app.click('food-edit','1');app.handlers.input({target:{dataset:{foodManual:'k'},value:'450'}});await app.click('food-save');q=app.read().plans[date];assert.equal(q.addons[1].k,450);assert.deepEqual(q.eaten,['add-0','add-1']);assert(C.validateState(app.read()));});
 test('旧自定义记录可原位修改小数份量，已吃状态和单份营养可继续复用',async()=>{
  const C=require('../app/core.js'),date=C.iso(new Date()),s=C.emptyState();
@@ -356,4 +356,24 @@ test('历史入口打开正确日期，日期切换后的旧搭配弹窗不能�
  await app.click('pairing-open','bread-cheese');await app.click('pairing-save');
  assert.equal(app.read().plans[other].addons.length,2);
  assert.deepEqual(app.read().plans[past].addons,[]);
+});
+
+test('啤酒酵母按次记录，甜菜根粉一键记录，日期与蛋白合计正确',async()=>{
+ const C=require('../app/core.js'),app=boot(),date=C.iso(new Date()),main=()=>app.el('#main').innerHTML;
+ await app.click('supplement-open',date);
+ assert(main().includes('aria-label="啤酒酵母实际服用量"'));assert(main().includes('3 次</button>'));
+ await app.click('supplement-count',date+'|yeast|1');
+ assert.equal(app.read().plans[date].supplements.yeast.count,1);assert(main().includes('已服用 1 / 3 次'));
+ await app.click('supplement-count',date+'|yeast|3');await app.click('supplement-count',date+'|beetroot|1');
+ const saved=app.read().plans[date].supplements;
+ assert.equal(saved.yeast.snapshot.macros.p,1);assert.equal(saved.beetroot.snapshot.perUnit.beetrootPowder,5);
+ assert(C.validateState(app.read()));
+});
+
+test('饮食页六个分页固定显示，不放进横向滚动区',()=>{
+ const app=boot();app.context.location.hash='#nutrition';app.events.hashchange();
+ const row=app.el('#main').innerHTML.match(/<div class="tabs nutrition-tabs"[^>]*>(.*?)<\/div>/)[0];
+ assert.equal(row.match(/data-action="nutrition-tab"/g).length,6);assert(!row.includes('data-scroll-key'));
+ const css=require('node:fs').readFileSync(require('node:path').join(__dirname,'../app/supplements.css'),'utf8');
+ assert(!/\.nutrition-tabs\{[^}]*overflow/.test(css));
 });

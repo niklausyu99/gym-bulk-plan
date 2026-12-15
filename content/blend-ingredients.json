@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-09",
+  "updated": "2026-12-15",
   "ingredients": [
     {
       "id": "milk",
@@ -295,7 +295,7 @@
       "grams": 10,
       "portion": "10 g",
       "assumption": "按10 g加糖炼奶估算；品牌不同可参考包装。",
-      "defaultIncluded": false,
+      "defaultIncluded": true,
       "per100g": {
         "k": 321,
         "p": 7.91,

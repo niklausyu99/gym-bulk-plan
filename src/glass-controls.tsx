@@ -273,7 +273,9 @@ export function syncGlassControls(webgl: () => boolean) {
     host.classList.add('bulk-glass-button')
     host.dataset.glassHost = ''
     const emphasized = isGrouped || host.matches('.primary,.shopping-check')
-    surface(host,host,<GlassLayer material="tinted" optics={emphasized?undefined:buttonGlass} disabled={host.matches(':disabled')} />)
+    // Navigation tabs and the filter row hold still: their glass swells but never follows the finger.
+    const fixed = !!host.closest('.nutrition-tabs,.food-filter')
+    surface(host,host,<GlassLayer material="tinted" optics={emphasized?undefined:buttonGlass} pull={!fixed} disabled={host.matches(':disabled')} />)
     changed = true
   }
 

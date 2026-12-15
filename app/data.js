@@ -6375,7 +6375,7 @@ window.BULK_DATA = {
     }
   },
   "supplements": {
-    "revision": "2026-11-01",
+    "revision": "2026-12-15",
     "nutrients": {
       "calcium": [
         "钙",
@@ -6479,6 +6479,14 @@ window.BULK_DATA = {
       ],
       "creatinePowder": [
         "肌酸粉用量",
+        "g"
+      ],
+      "brewersYeast": [
+        "啤酒酵母用量",
+        "mg"
+      ],
+      "beetrootPowder": [
+        "甜菜根粉用量",
         "g"
       ]
     },
@@ -6606,6 +6614,51 @@ window.BULK_DATA = {
         "perUnit": {
           "creatinePowder": 5
         }
+      },
+      {
+        "id": "yeast",
+        "since": "2026-12-15",
+        "name": "NOW Brewer's Yeast 650 mg",
+        "short": "啤酒酵母",
+        "version": "650 mg 片剂 · 每次 3 片",
+        "unit": "次",
+        "target": 3,
+        "timing": "随三餐，每次 3 片",
+        "hint": "每次 3 片，每天最多 3 次，随餐。刚开始先每天 1 次，几天后肠胃没有不适再加；吃了几次就记几次。",
+        "summary": "每次 3 片 · 酵母 1,950 mg · 蛋白 1 g",
+        "note": "按 NOW 美国版标签：每份 3 片，含干燥非活性啤酒酵母 1.95 g、5 kcal、蛋白 1 g、碳水 1 g，建议每天 3 次随餐。标签没有列出 B 族维生素含量，因此不计入维生素合计。加拿大版写的是每天 1 片，瓶身不同时以瓶身为准。可能引起胀气或肠胃不适。",
+        "source": {
+          "label": "NOW 官方产品页",
+          "url": "https://www.nowfoods.com/products/supplements/brewers-yeast-650-mg-tablets"
+        },
+        "perUnit": {
+          "brewersYeast": 1950
+        },
+        "macros": {
+          "k": 5,
+          "p": 1,
+          "c": 1
+        }
+      },
+      {
+        "id": "beetroot",
+        "since": "2026-12-15",
+        "name": "TenneLady 甜菜根粉",
+        "short": "甜菜根粉",
+        "version": "每份按 5 g 记录 · 包装建议量未确认",
+        "unit": "份",
+        "target": 1,
+        "timing": "早餐，或训练前 2–3 小时",
+        "hint": "每天 1 份，约 5 g（1 茶匙左右，称重更准）。用温水冲开，或加进 Blend。第一次可以先从 3 g 开始。",
+        "summary": "1 份 · 粉重 5 g",
+        "note": "5 g 取自同类甜菜根粉常见的每日 3–10 g，包装写法不同时以包装为准。营养标签未确认，暂不计入热量和碳水。普通甜菜根粉的硝酸盐含量差别很大，5 g 不等于运动表现研究所用的剂量。尿液或大便暂时变粉红属正常现象。加入 Blend 后仍只在这里勾选一次。",
+        "source": {
+          "label": "份量参考同类产品；硝酸盐用法参考 AIS",
+          "url": "https://www.ausport.gov.au/ais/nutrition/supplements/group_a/performance-supplements2/beetroot-juicenitrate"
+        },
+        "perUnit": {
+          "beetrootPowder": 5
+        }
       }
     ],
     "guidance": [
@@ -6623,7 +6676,7 @@ window.BULK_DATA = {
       },
       {
         "title": "用药改变时重新核对",
-        "text": "钙、镁会影响部分药物吸收：如甲状腺素、某些抗生素；具体间隔按药品要求。服用华法林时需注意复合维生素中的维生素 K，单纯错开时间不能解决。"
+        "text": "钙、镁会影响部分药物吸收：如甲状腺素、某些抗生素；具体间隔按药品要求。服用华法林时需注意复合维生素中的维生素 K，单纯错开时间不能解决。正在服用 MAOI 类抗抑郁药、降糖药或免疫抑制剂时，先问医生再吃啤酒酵母；正在服用降压药，或有肾结石史时，先问医生再吃甜菜根粉。"
       }
     ],
     "references": [
@@ -6638,6 +6691,14 @@ window.BULK_DATA = {
       {
         "label": "AIS · 一水肌酸的用量与服用安排",
         "url": "https://www.ausport.gov.au/ais/nutrition/supplements/group_a/performance-supplements2/creatine"
+      },
+      {
+        "label": "AIS · 甜菜根与硝酸盐的剂量和反应",
+        "url": "https://www.ausport.gov.au/ais/nutrition/supplements/group_a/performance-supplements2/beetroot-juicenitrate"
+      },
+      {
+        "label": "WebMD · 啤酒酵母的副作用与药物相互作用",
+        "url": "https://www.webmd.com/vitamins/ai/ingredientmono-715/brewers-yeast"
       }
     ]
   },
@@ -6935,7 +6996,7 @@ window.BULK_DATA = {
       "grams": 10,
       "portion": "10 g",
       "assumption": "按10 g加糖炼奶估算；品牌不同可参考包装。",
-      "defaultIncluded": false,
+      "defaultIncluded": true,
       "per100g": {
         "k": 321,
         "p": 7.91,
